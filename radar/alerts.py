@@ -77,7 +77,7 @@ def format_time(value: datetime | None) -> str:
 
 
 def send_pending(conn: Connection, address: str, password: str) -> int:
-    """Email every unsent alert. One that fails stays pending for the next run."""
+    """Send every unsent alert in one email. If it fails, they all stay pending for the next run."""
     pending = conn.execute(
         "SELECT * FROM jobs WHERE alert_status = 'pending' ORDER BY id"
     ).fetchall()
@@ -85,13 +85,30 @@ def send_pending(conn: Connection, address: str, password: str) -> int:
         return 0
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
         smtp.login(address, password)
-        for row in pending:
-            smtp.send_message(_build_email(row, address))
-            conn.execute("UPDATE jobs SET alert_status = 'sent' WHERE id = %s", (row["id"],))
+        smtp.send_message(_build_email(pending, address))
+    conn.execute(
+        "UPDATE jobs SET alert_status = 'sent' WHERE id = ANY(%s)", ([row["id"] for row in pending],)
+    )
     return len(pending)
 
 
-def _build_email(row: dict[str, Any], address: str) -> EmailMessage:
+def _build_email(rows: list[dict[str, Any]], address: str) -> EmailMessage:
+    subject = f"{rows[0]['company']}: {rows[0]['title']}"
+    if len(rows) > 1:
+        companies = dict.fromkeys(row["company"] for row in rows)
+        subject = f"{len(rows)} new roles: {', '.join(companies)}"
+
+    message = EmailMessage()
+    user, domain = address.split("@")
+    message["From"] = address
+    # The +jobradar tag gives a Gmail filter something exact to match.
+    message["To"] = f"{user}+jobradar@{domain}"
+    message["Subject"] = " ".join(subject.split())
+    message.set_content("\n\n\n".join(_describe(row) for row in rows))
+    return message
+
+
+def _describe(row: dict[str, Any]) -> str:
     text = _plain_text(row["description_raw"] or "")
     lines = [
         row["title"],
@@ -106,16 +123,7 @@ def _build_email(row: dict[str, Any], address: str) -> EmailMessage:
         lines.append(f"Batch: {batch[1] or batch[2]}")
     if row["closed_at"]:
         lines.append("This role has closed since it was found.")
-    lines += ["", row["url"]]
-
-    message = EmailMessage()
-    user, domain = address.split("@")
-    message["From"] = address
-    # The +jobradar tag gives a Gmail filter something exact to match.
-    message["To"] = f"{user}+jobradar@{domain}"
-    message["Subject"] = " ".join(f"{row['company']}: {row['title']}".split())
-    message.set_content("\n".join(lines))
-    return message
+    return "\n".join([*lines, row["url"]])
 
 
 def _plain_text(description: str) -> str:

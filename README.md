@@ -26,7 +26,7 @@ uv run radar crawl       # the first crawl saves every job and sends no alerts
 
 | Command | What it does |
 |---|---|
-| `uv run radar crawl` | Checks every company once, then emails new matches. Takes about 5 minutes. |
+| `uv run radar crawl` | Checks every company once, then sends all new matches in one email. Takes about 5 minutes. |
 | `uv run radar list --city Bangalore` | Open roles that match `filters.yaml`. Leave out `--city` for all of India. |
 | `uv run radar history Paytm` | Every change recorded at one company. |
 | `uv run pytest` | Tests for change detection and locations. Needs the database running. |
