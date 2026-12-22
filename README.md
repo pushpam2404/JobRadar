@@ -10,7 +10,8 @@ You need Python 3.12, [uv](https://docs.astral.sh/uv/) and Docker. On a Mac: `br
 
 ```sh
 cp .env.example .env     # set the same password on both lines
-docker-compose up -d     # Postgres on port 5433, tables created on first start
+docker-compose up -d --wait     # Postgres on port 5433
+docker-compose exec -T db psql -U radar < schema.sql     # once, creates the tables
 uv sync
 uv run radar crawl       # the first crawl saves every job and sends no alerts
 ```
@@ -25,20 +26,22 @@ uv run radar crawl       # the first crawl saves every job and sends no alerts
 
 | Command | What it does |
 |---|---|
-| `uv run radar crawl` | Checks every company once, then emails new matches. Takes about 4 minutes. |
+| `uv run radar crawl` | Checks every company once, then emails new matches. Takes about 5 minutes. |
 | `uv run radar list --city Bangalore` | Open roles that match `filters.yaml`. Leave out `--city` for all of India. |
 | `uv run radar history Paytm` | Every change recorded at one company. |
 | `uv run pytest` | Tests for change detection and locations. Needs the database running. |
 
 ## Schedule it
 
-Run `crontab -e` and add this line, with your own paths, to crawl every 3 hours:
-
-```
-0 */3 * * * cd /path/to/JobRadar && /path/to/uv run radar crawl >> crawl.log 2>&1
+```sh
+./schedule.sh
 ```
 
-On a Mac, cron needs Full Disk Access to read a project inside Documents, and it skips runs while the laptop sleeps. `brew services start colima` brings the database back after a restart.
+On a Mac, this crawls every 3 hours from midnight with the built-in scheduler and logs to `~/Library/Logs/job-radar.log`. macOS keeps background jobs out of Documents, so it runs a copy in `~/Library/Application Support/job-radar`. Run it again after changing the code, `.env`, `companies.yaml` or `filters.yaml`.
+
+A run missed during sleep happens when the laptop wakes. Nothing runs while it's shut down or logged out.
+
+To stop it: `launchctl bootout gui/$(id -u)/local.job-radar && rm ~/Library/LaunchAgents/local.job-radar.plist`
 
 ## How changes are tracked
 
