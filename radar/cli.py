@@ -3,7 +3,7 @@ import os
 import smtplib
 import sys
 from collections.abc import Callable
-from concurrent.futures import Future, ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from datetime import UTC, datetime
 from functools import partial
 
@@ -52,22 +52,21 @@ def crawl(conn: Connection) -> None:
 
     alert_rule = partial(should_alert, load_filters())
     companies = load_companies()
-    # One worker per host keeps its requests in single file while hosts run side by side.
-    workers = {_host(c): ThreadPoolExecutor(max_workers=1) for c in companies}
-    clients = {_host(c): Http(REQUEST_INTERVALS[c.source]) for c in companies}
-    fetches = {
-        workers[_host(c)].submit(_timed_fetch, clients[_host(c)], c): c for c in companies
-    }
+    # One worker per source keeps its requests in single file while sources run side by side.
+    # Workday answers 429 when several of its boards are read at once.
+    workers = {c.source: ThreadPoolExecutor(max_workers=1) for c in companies}
+    clients = {source: Http(REQUEST_INTERVALS[source]) for source in workers}
+    fetches = {workers[c.source].submit(_timed_fetch, clients[c.source], c): c for c in companies}
     failures = 0
-    for fetch in as_completed(fetches):
-        failures += not _save(conn, fetches[fetch], fetch, alert_rule)
+    waiting = set(fetches)
+    while waiting:
+        finished, waiting = wait(waiting, timeout=60, return_when=FIRST_COMPLETED)
+        # Neon drops connections after 5 quiet minutes, and a big board can take that long.
+        conn.execute("SELECT 1")
+        for fetch in finished:
+            failures += not _save(conn, fetches[fetch], fetch, alert_rule)
     print(f"\n{len(fetches) - failures} of {len(fetches)} companies crawled")
     _send_alerts(conn)
-
-
-def _host(company: Company) -> str:
-    """Workday gives each company its own host. The other sources share one."""
-    return company.slug.split("/")[0] if company.source == "workday" else company.source
 
 
 def _timed_fetch(http: Http, company: Company) -> Fetched:
