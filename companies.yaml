@@ -46,6 +46,24 @@
 - {name: Vyapar, source: keka, slug: vyaparapp, region: indian}  # vyaparapp.in/careers
 - {name: WebEngage, source: keka, slug: webklipper, region: indian}  # webengage.com/careers
 - {name: Keka, source: keka, slug: hr, region: indian}  # keka.com/careers
+- {name: SurveySparrow, source: keka, slug: surveysparrow, region: indian}  # surveysparrow.com/careers
+- {name: Enterpret, source: greenhouse, slug: enterpret, region: indian}  # enterpret.com/careers
+- {name: Bolna, source: ashby, slug: bolna, region: indian}  # bolna.ai/careers
+- {name: Nurix AI, source: keka, slug: nurix, region: indian}  # nurix.ai/careers
+- {name: GlomoPay, source: ashby, slug: glomo, region: indian}  # glomopay.com/careers
+- {name: Teachmint, source: keka, slug: teachmint, region: indian}  # teachmint.com/careers
+- {name: Testsigma, source: keka, slug: testsigma, region: indian}  # testsigma.com/careers
+- {name: Minfy, source: keka, slug: minfy, region: indian}  # minfytech.com/careers
+- {name: Loop Health, source: keka, slug: loop, region: indian}  # loophealth.com/careers
+- {name: Eloelo, source: keka, slug: eloelo, region: indian}  # eloelo.in/careers
+- {name: Visit Health, source: keka, slug: getvisitapp, region: indian}  # getvisitapp.com/careers
+- {name: Metaplore, source: keka, slug: metaplore, region: indian}  # metaplore.com/careers
+- {name: Comprinno, source: keka, slug: comprinno, region: indian}  # comprinno.net/company/careers
+- {name: TechDome, source: keka, slug: techdome, region: indian}  # techdome.io/careers
+- {name: Identixweb, source: keka, slug: identixweb, region: indian}  # identixweb.com/career
+- {name: Cloudesign, source: keka, slug: cloudesign, region: indian}  # cloudesign.com/careers
+- {name: 10decoders, source: keka, slug: 10decoders, region: indian}  # 10decoders.com/careers
+- {name: Inxite Out, source: keka, slug: inxiteout, region: indian}  # inxiteout.ai/careers
 
 - {name: Nagarro, source: smartrecruiters, slug: Nagarro1, region: global}  # nagarro.com/en/careers
 - {name: MongoDB, source: greenhouse, slug: mongodb, region: global}  # mongodb.com/company/careers/teams/engineering
@@ -58,3 +76,7 @@
 - {name: Sumo Logic, source: greenhouse, slug: sumologic, region: global}  # sumologic.com/careers
 - {name: Observe.AI, source: greenhouse, slug: observeai, region: global}  # observe.ai/careers
 - {name: Tekion, source: ashby, slug: tekion, region: global}  # tekion.com/careers
+- {name: ChargePoint, source: greenhouse, slug: chargepoint, region: global}  # chargepoint.com/about/opportunities
+- {name: Skyflow, source: ashby, slug: skyflow, region: global}  # skyflow.com/careers
+- {name: DeepIntent, source: greenhouse, slug: deepintent, region: global}  # deepintent.com/careers
+- {name: Entrata, source: lever, slug: entrata, region: global}  # entrata.com/careers
