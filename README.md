@@ -1,8 +1,8 @@
 # Job Radar
 
-I'm looking for software, backend and data internships in India, and company career pages are where they show up first. Job Radar reads those pages, remembers every opening, edit and closure, and emails me when a role I'd apply to opens.
+I'm looking for software, backend and data internships and early-career roles in India, and company career pages are where they show up first. Job Radar reads those pages, remembers every opening, edit and closure, and emails me when a role I'd apply to opens.
 
-It reads public job feeds from Greenhouse, Lever, Ashby, Keka and SmartRecruiters. The companies are in `companies.yaml`. The ones that need a custom scraper are in `unsupported.md`.
+It reads public job feeds from Greenhouse, Lever, Ashby, Keka, SmartRecruiters and Workday. The companies are in `companies.yaml`. The ones left out, and why, are in `unsupported.md`.
 
 ## Setup
 

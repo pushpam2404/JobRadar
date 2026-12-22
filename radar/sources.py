@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -164,6 +165,55 @@ def _smartrecruiters(http: Http, slug: str) -> list[Job]:
     return jobs
 
 
+def _workday(http: Http, slug: str) -> list[Job]:
+    """The slug is host/site, as in postman.wd108/careers."""
+    host, site = slug.split("/")
+    board = f"https://{host}.myworkdayjobs.com"
+    api = f"{board}/wday/cxs/{host.split('.')[0]}/{site}"
+    page = _workday_page(http, api, 0)
+    # Later pages can report a total of 0, so only the first one counts.
+    total, rows = page["total"], page["jobPostings"]
+    while len(rows) < total and page["jobPostings"]:
+        page = _workday_page(http, api, len(rows))
+        rows += page["jobPostings"]
+    if len(rows) != total:
+        raise FetchError(f"Got {len(rows)} of {total} postings")
+
+    jobs = []
+    for row in rows:
+        path = row["externalPath"]
+        location = row.get("locationsText") or ""
+        description = posted_at = None
+        # Each detail costs a request, so skip jobs that are clearly abroad.
+        many_places = re.fullmatch(r"\d+ Locations", location)
+        if many_places or locate(location, says_remote(location)).india_status != "no":
+            detail = http.get_json(f"{api}{path}")["jobPostingInfo"]
+            country = detail.get("country", {}).get("descriptor")
+            main_place = _with_country(detail.get("location", ""), country)
+            location = join_places([main_place, *sorted(detail.get("additionalLocations", []))])
+            description = detail["jobDescription"]
+            posted_at = datetime.fromisoformat(detail["startDate"]).replace(tzinfo=UTC)
+        jobs.append(
+            Job(
+                external_id=path.rpartition("_")[2],
+                title=row["title"].strip(),
+                url=f"{board}/{site}{path}",
+                department=None,
+                employment_type=row.get("timeType"),
+                description_raw=description,
+                location_raw=location,
+                is_remote=says_remote(location),
+                posted_at=posted_at,
+            )
+        )
+    return jobs
+
+
+def _workday_page(http: Http, api: str, offset: int) -> dict[str, Any]:
+    body = {"limit": 20, "offset": offset, "searchText": "", "appliedFacets": {}}
+    return http.post_json(f"{api}/jobs", body)
+
+
 def _with_country(place: str, country: str | None) -> str:
     return f"{place} ({country})" if country and country not in place else place
 
@@ -178,4 +228,7 @@ ADAPTERS: dict[str, Callable[[Http, str], list[Job]]] = {
     "ashby": _ashby,
     "keka": _keka,
     "smartrecruiters": _smartrecruiters,
+    "workday": _workday,
 }
+# Seconds between requests. Workday answers 429 when asked faster.
+REQUEST_INTERVALS = dict.fromkeys(ADAPTERS, 0.2) | {"workday": 2.0}

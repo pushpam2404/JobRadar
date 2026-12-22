@@ -64,6 +64,12 @@
 - {name: Cloudesign, source: keka, slug: cloudesign, region: indian}  # cloudesign.com/careers
 - {name: 10decoders, source: keka, slug: 10decoders, region: indian}  # 10decoders.com/careers
 - {name: Inxite Out, source: keka, slug: inxiteout, region: indian}  # inxiteout.ai/careers
+- {name: Postman, source: workday, slug: postman.wd108/careers, region: indian}  # postman.com/company/careers
+- {name: BrowserStack, source: workday, slug: browserstack.wd3/External, region: indian}  # browserstack.com/careers
+- {name: Uniphore, source: workday, slug: uniphore.wd503/Uniphore, region: indian}  # uniphore.com/careers
+- {name: Fractal, source: workday, slug: fractal.wd1/Careers, region: indian}  # fractal.ai/careers
+- {name: Fractal Campus, source: workday, slug: fractal.wd1/campuscareersite, region: indian}  # listed in fractal.wd1.myworkdayjobs.com/robots.txt
+- {name: Quantiphi, source: workday, slug: quantiphi.wd1/Careers_at_Quantiphi, region: indian}  # quantiphi.com/careers
 
 - {name: Nagarro, source: smartrecruiters, slug: Nagarro1, region: global}  # nagarro.com/en/careers
 - {name: MongoDB, source: greenhouse, slug: mongodb, region: global}  # mongodb.com/company/careers/teams/engineering
@@ -80,3 +86,5 @@
 - {name: Skyflow, source: ashby, slug: skyflow, region: global}  # skyflow.com/careers
 - {name: DeepIntent, source: greenhouse, slug: deepintent, region: global}  # deepintent.com/careers
 - {name: Entrata, source: lever, slug: entrata, region: global}  # entrata.com/careers
+- {name: o9 Solutions, source: workday, slug: o9solutions.wd5/o9SolutionsExternal, region: global}  # o9solutions.com/careers
+- {name: Synechron, source: workday, slug: synechron.wd1/SynechronCareers, region: global}  # synechron.com/careers
