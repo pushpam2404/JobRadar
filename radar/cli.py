@@ -53,7 +53,7 @@ def crawl(conn: Connection) -> None:
     alert_rule = partial(should_alert, load_filters())
     companies = load_companies()
     # One worker per source keeps its requests in single file while sources run side by side.
-    # Workday answers 429 when several of its boards are read at once.
+    # Workday often answers 429, so its boards take turns too.
     workers = {c.source: ThreadPoolExecutor(max_workers=1) for c in companies}
     clients = {source: Http(REQUEST_INTERVALS[source]) for source in workers}
     fetches = {workers[c.source].submit(_timed_fetch, clients[c.source], c): c for c in companies}

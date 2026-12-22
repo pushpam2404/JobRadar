@@ -33,15 +33,15 @@ uv run radar crawl       # the first crawl saves every job and sends no alerts
 
 ## Schedule it
 
-```sh
-./schedule.sh
-```
+`.github/workflows/crawl.yml` crawls every 3 hours on GitHub Actions and stores everything in a hosted Postgres on [Neon](https://neon.com), so no laptop has to be on.
 
-On a Mac, this crawls every 3 hours from midnight with the built-in scheduler and logs to `~/Library/Logs/job-radar.log`. macOS keeps background jobs out of Documents, so it runs a copy in `~/Library/Application Support/job-radar`. Run it again after changing the code, `.env`, `companies.yaml` or `filters.yaml`.
+1. Create a Neon project and copy its address with connection pooling off. The crawl's lock doesn't work through the pooler.
+2. Load `schema.sql` into it.
+3. Add `DATABASE_URL`, `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` as Actions secrets in the GitHub repo.
 
-A run missed during sleep happens when the laptop wakes. Nothing runs while it's shut down or logged out.
+Put the same `DATABASE_URL` in `.env` to use `radar list` and `radar history` on that data. GitHub pauses the schedule after 60 days without repo activity; the Actions tab has a button to turn it back on.
 
-To stop it: `launchctl bootout gui/$(id -u)/local.job-radar && rm ~/Library/LaunchAgents/local.job-radar.plist`
+To run it on a Mac instead, use `./schedule.sh`. Run it again after changing the code, `.env`, `companies.yaml` or `filters.yaml`. To stop it: `launchctl bootout gui/$(id -u)/local.job-radar && rm ~/Library/LaunchAgents/local.job-radar.plist`
 
 ## How changes are tracked
 
