@@ -1,24 +1,13 @@
-# A title matches when it has a level and a field, and none of the excluded words.
+# A role shows up when its title is either
+#   1. a student title plus a field ("Data Science Intern"), or
+#   2. one of the roles, with no senior word and at most max_years of experience asked for.
+# A listing that doesn't mention experience passes. Excluded words always win.
 # Whole words only, ignoring case and punctuation: "sde 1" also matches "SDE-1".
-levels:
-  - intern
-  - interns
-  - internship
-  - trainee
-  - apprentice
-  - apprenticeship
-  - fresher
-  - freshers
-  - graduate
-  - sde 1
-  - sde1
-  - sde i
-  - software engineer 1
-  - software engineer i
-  - software developer 1
-  - software developer i
-  - software development engineer 1
-  - software development engineer i
+max_years: 2
+
+student:
+  [intern, interns, internship, trainee, apprentice, apprenticeship, fresher, freshers, graduate]
+
 fields:
   - software
   - developer
@@ -30,12 +19,101 @@ fields:
   - swe
   - backend
   - back end
+  - frontend
+  - front end
   - full stack
   - fullstack
   - data
+  - analytics
   - ml
   - ai
   - machine learning
+  - cloud
+  - devops
+  - security
+  - qa
+
+roles:
+  # data
+  - data engineer
+  - data engineering
+  - dataops
+  - data analyst
+  - data scientist
+  - data science
+  - decision scientist
+  - analytics engineer
+  - business intelligence
+  - bi developer
+  - power bi
+  - etl
+  - sql
+  - big data
+  - database
+  # software
+  - software engineer
+  - software developer
+  - software development engineer
+  - associate software
+  - sde
+  - sde1
+  - swe
+  - programmer
+  - backend
+  - back end
+  - frontend
+  - front end
+  - full stack
+  - fullstack
+  - web developer
+  - mobile developer
+  - mobile engineer
+  - android
+  - ios
+  - python
+  - java
+  - golang
+  - product engineer
+  - forward deployed engineer
+  - quantitative developer
+  # ai, cloud, testing and security
+  - machine learning
+  - ml
+  - mlops
+  - ai engineer
+  - applied ai
+  - devops
+  - cloudops
+  - cloud engineer
+  - aws engineer
+  - azure engineer
+  - site reliability
+  - reliability engineer
+  - platform engineer
+  - infrastructure engineer
+  - system engineer
+  - systems engineer
+  - qa engineer
+  - sdet
+  - test engineer
+  - automation engineer
+  - security engineer
+  - security researcher
+  - security analyst
+  # close enough to be worth a look
+  - solution engineer
+  - solutions engineer
+  - implementation engineer
+  - integration engineer
+  - technical support engineer
+  - product support engineer
+  - product analyst
+  - business analyst
+
+senior:
+  [senior, sr, lead, leader, principal, staff, manager, head, director, vp, avp, president, chief,
+   architect, ii, iii, iv, "2", "3", "4", sde2, sde3, l2, l3, l4, trainer]
+
 exclude:
   - hr
   - human resources
@@ -44,6 +122,7 @@ exclude:
   - recruitment
   - recruiting
   - sales
+  - presales
   - business development
   - finance
   - accounting

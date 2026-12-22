@@ -7,11 +7,18 @@ from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from functools import partial
 
-from radar.alerts import format_place, format_time, matches, send_pending, should_alert
+from radar.alerts import (
+    format_place,
+    format_time,
+    format_years,
+    matches,
+    send_pending,
+    should_alert,
+)
 from radar.config import Company, load_companies, load_filters
 from radar.http import Http
 from radar.locations import find_cities
-from radar.sources import ADAPTERS, Job, fetch_jobs
+from radar.sources import REQUEST_INTERVALS, Job, fetch_jobs
 from radar.store import Connection, connect, save_crawl, save_failure
 
 CRAWL_LOCK = 7_201_500
@@ -44,17 +51,23 @@ def crawl(conn: Connection) -> None:
         sys.exit("Another crawl is still running.")
 
     alert_rule = partial(should_alert, load_filters())
-    # One worker per source keeps requests to each host in single file.
-    workers = {source: ThreadPoolExecutor(max_workers=1) for source in ADAPTERS}
-    clients = {source: Http() for source in ADAPTERS}
+    companies = load_companies()
+    # One worker per host keeps its requests in single file while hosts run side by side.
+    workers = {_host(c): ThreadPoolExecutor(max_workers=1) for c in companies}
+    clients = {_host(c): Http(REQUEST_INTERVALS[c.source]) for c in companies}
     fetches = {
-        workers[c.source].submit(_timed_fetch, clients[c.source], c): c for c in load_companies()
+        workers[_host(c)].submit(_timed_fetch, clients[_host(c)], c): c for c in companies
     }
     failures = 0
     for fetch in as_completed(fetches):
         failures += not _save(conn, fetches[fetch], fetch, alert_rule)
     print(f"\n{len(fetches) - failures} of {len(fetches)} companies crawled")
     _send_alerts(conn)
+
+
+def _host(company: Company) -> str:
+    """Workday gives each company its own host. The other sources share one."""
+    return company.slug.split("/")[0] if company.source == "workday" else company.source
 
 
 def _timed_fetch(http: Http, company: Company) -> Fetched:
@@ -110,10 +123,11 @@ def list_jobs(conn: Connection, city: str | None) -> None:
             continue
         if wanted and not wanted & set(row["cities"]):
             continue
-        if not matches(filters, row["title"], row["department"]):
+        if not matches(filters, row["title"], row["department"], row["description_raw"]):
             continue
         shown += 1
         print(f"{row['company']}: {row['title']}\n  {format_place(row)}")
+        print(f"  experience {format_years(row['title'], row['description_raw'])}")
         print(f"  posted {format_time(row['posted_at'])}\n  {row['url']}\n")
     print(f"{shown} open matching roles")
 

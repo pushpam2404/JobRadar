@@ -20,8 +20,18 @@ def load_companies() -> list[Company]:
     return [Company(**row) for row in _read_yaml("companies.yaml")]
 
 
-def load_filters() -> dict[str, list[str]]:
-    return _read_yaml("filters.yaml")
+@dataclass(frozen=True)
+class Filters:
+    max_years: int
+    student: list[str]
+    fields: list[str]
+    roles: list[str]
+    senior: list[str]
+    exclude: list[str]
+
+
+def load_filters() -> Filters:
+    return Filters(**_read_yaml("filters.yaml"))
 
 
 def _read_yaml(name: str):

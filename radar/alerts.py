@@ -6,6 +6,7 @@ from email.message import EmailMessage
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from radar.config import Filters
 from radar.locations import locate
 from radar.sources import Job
 from radar.store import Connection
@@ -25,20 +26,41 @@ _STIPEND = re.compile(
     re.IGNORECASE,
 )
 
-
-def matches(filters: dict[str, list[str]], title: str, department: str | None) -> bool:
-    title_words, all_words = _normalise(title), _normalise(f"{title} {department or ''}")
-    return (
-        _has_any(title_words, filters["levels"])
-        and _has_any(title_words, filters["fields"])
-        and not _has_any(all_words, filters["exclude"])
-    )
+_COUNT = r"(?<![\d.])(\d{1,2})(?:\.\d)?\s*(?:\+|plus)?\s*(?:(?:-|–|—|to)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?)\b"
+_YEARS_ASKED = re.compile(
+    rf"\b(?:experience|exp)\b[^.]{{0,40}}?{_COUNT}|{_COUNT}[^.]{{0,60}}?\b(?:experience|exp)\b",
+    re.IGNORECASE,
+)
 
 
-def should_alert(filters: dict[str, list[str]], job: Job) -> bool:
+def matches(
+    filters: Filters, title: str, department: str | None, description: str | None
+) -> bool:
+    words = _normalise(title)
+    if _has_any(_normalise(f"{title} {department or ''}"), filters.exclude):
+        return False
+    if _has_any(words, filters.student) and _has_any(words, filters.fields):
+        return True
+    if _has_any(words, filters.senior) or not _has_any(words, filters.roles):
+        return False
+    return (years_asked(title, description) or 0) <= filters.max_years
+
+
+def years_asked(title: str, description: str | None) -> int | None:
+    """The lowest number of years a listing mentions next to the word experience."""
+    text = f"{title} experience. {_plain_text(description or '')}"
+    return min((int(match[1] or match[2]) for match in _YEARS_ASKED.finditer(text)), default=None)
+
+
+def format_years(title: str, description: str | None) -> str:
+    years = years_asked(title, description)
+    return "not stated" if years is None else f"from {years} years"
+
+
+def should_alert(filters: Filters, job: Job) -> bool:
     if locate(job.location_raw, job.is_remote).india_status == "no":
         return False
-    return matches(filters, job.title, job.department)
+    return matches(filters, job.title, job.department, job.description_raw)
 
 
 def format_place(row: dict[str, Any]) -> str:
@@ -75,6 +97,7 @@ def _build_email(row: dict[str, Any], address: str) -> EmailMessage:
         row["title"],
         row["company"],
         format_place(row),
+        f"Experience: {format_years(row['title'], row['description_raw'])}",
         f"Posted: {format_time(row['posted_at'])}",
     ]
     if stipend := _STIPEND.search(text):
