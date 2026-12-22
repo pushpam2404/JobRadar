@@ -1,0 +1,51 @@
+# A title matches when it has a level and a field, and none of the excluded words.
+# Whole words only, ignoring case and punctuation: "sde 1" also matches "SDE-1".
+levels:
+  - intern
+  - interns
+  - internship
+  - trainee
+  - apprentice
+  - apprenticeship
+  - fresher
+  - freshers
+  - graduate
+  - sde 1
+  - sde1
+  - sde i
+  - software engineer 1
+  - software engineer i
+  - software developer 1
+  - software developer i
+  - software development engineer 1
+  - software development engineer i
+fields:
+  - software
+  - developer
+  - development engineer
+  - engineer
+  - engineering
+  - sde
+  - sde1
+  - swe
+  - backend
+  - back end
+  - full stack
+  - fullstack
+  - data
+  - ml
+  - ai
+  - machine learning
+exclude:
+  - hr
+  - human resources
+  - talent acquisition
+  - recruiter
+  - recruitment
+  - recruiting
+  - sales
+  - business development
+  - finance
+  - accounting
+  - accounts
+  - marketing

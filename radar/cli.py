@@ -1,0 +1,138 @@
+import argparse
+import os
+import smtplib
+import sys
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
+from datetime import UTC, datetime
+from functools import partial
+
+from radar.alerts import format_place, format_time, matches, send_pending, should_alert
+from radar.config import Company, load_companies, load_filters
+from radar.http import Http
+from radar.locations import find_cities
+from radar.sources import ADAPTERS, Job, fetch_jobs
+from radar.store import Connection, connect, save_crawl, save_failure
+
+CRAWL_LOCK = 7_201_500
+
+type Fetched = tuple[datetime, list[Job]]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="radar")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("crawl", help="check every company once, then send alerts")
+    list_parser = commands.add_parser("list", help="show open roles that match filters.yaml")
+    list_parser.add_argument("--city")
+    history_parser = commands.add_parser("history", help="show every change at one company")
+    history_parser.add_argument("company")
+    args = parser.parse_args()
+
+    with connect(os.environ["DATABASE_URL"]) as conn:
+        if args.command == "crawl":
+            crawl(conn)
+        elif args.command == "list":
+            list_jobs(conn, args.city)
+        else:
+            show_history(conn, args.company)
+
+
+def crawl(conn: Connection) -> None:
+    locked = conn.execute("SELECT pg_try_advisory_lock(%s) AS ok", (CRAWL_LOCK,)).fetchone()["ok"]
+    if not locked:
+        sys.exit("Another crawl is still running.")
+
+    alert_rule = partial(should_alert, load_filters())
+    # One worker per source keeps requests to each host in single file.
+    workers = {source: ThreadPoolExecutor(max_workers=1) for source in ADAPTERS}
+    clients = {source: Http() for source in ADAPTERS}
+    fetches = {
+        workers[c.source].submit(_timed_fetch, clients[c.source], c): c for c in load_companies()
+    }
+    failures = 0
+    for fetch in as_completed(fetches):
+        failures += not _save(conn, fetches[fetch], fetch, alert_rule)
+    print(f"\n{len(fetches) - failures} of {len(fetches)} companies crawled")
+    _send_alerts(conn)
+
+
+def _timed_fetch(http: Http, company: Company) -> Fetched:
+    return datetime.now(UTC), fetch_jobs(http, company.source, company.slug)
+
+
+def _save(
+    conn: Connection,
+    company: Company,
+    fetch: Future[Fetched],
+    alert_rule: Callable[[Job], bool],
+) -> bool:
+    now = datetime.now(UTC)
+    # One broken company must not stop the others, whatever broke.
+    try:
+        started_at, jobs = fetch.result()
+        result = save_crawl(conn, company, started_at, jobs, alert_rule)
+    except Exception as error:
+        reason = f"{type(error).__name__}: {error}"
+        save_failure(conn, company, now, reason)
+        print(f"{company.name:28} FAILED  {reason}")
+        return False
+    changes = ", ".join(f"{count} {kind}" for kind, count in result.counts.items() if count)
+    note = "SUSPICIOUS: no jobs returned" if result.status == "suspicious" else changes
+    print(f"{company.name:28} {len(jobs):4} jobs  {note or 'no changes'}")
+    return True
+
+
+def _send_alerts(conn: Connection) -> None:
+    address, password = os.getenv("GMAIL_ADDRESS"), os.getenv("GMAIL_APP_PASSWORD")
+    if not address or not password:
+        print("Alerts are off: set GMAIL_ADDRESS and GMAIL_APP_PASSWORD in .env")
+        return
+    try:
+        print(f"{send_pending(conn, address, password)} alerts sent")
+    except (smtplib.SMTPException, OSError) as error:
+        print(f"Gmail failed ({type(error).__name__}). Unsent alerts go out on the next run.")
+
+
+def list_jobs(conn: Connection, city: str | None) -> None:
+    wanted = set(find_cities(city)) if city else None
+    if wanted == set():
+        sys.exit(f"Unknown city: {city}")
+    filters = load_filters()
+    current = {(company.name, company.source) for company in load_companies()}
+    rows = conn.execute(
+        """SELECT * FROM jobs WHERE closed_at IS NULL AND india_status <> 'no'
+           ORDER BY posted_at DESC NULLS LAST"""
+    )
+    shown = 0
+    for row in rows:
+        if (row["company"], row["source"]) not in current:
+            continue
+        if wanted and not wanted & set(row["cities"]):
+            continue
+        if not matches(filters, row["title"], row["department"]):
+            continue
+        shown += 1
+        print(f"{row['company']}: {row['title']}\n  {format_place(row)}")
+        print(f"  posted {format_time(row['posted_at'])}\n  {row['url']}\n")
+    print(f"{shown} open matching roles")
+
+
+def show_history(conn: Connection, company: str) -> None:
+    events = conn.execute(
+        """SELECT e.at, e.type, e.old_values, e.new_values, j.title
+           FROM job_events e JOIN jobs j ON j.id = e.job_id
+           WHERE lower(j.company) = lower(%s) ORDER BY e.id""",
+        (company,),
+    ).fetchall()
+    if not events:
+        sys.exit(f"No history for {company}. Use the name from companies.yaml.")
+    for event in events:
+        print(f"{format_time(event['at'])}  {event['type']:8}  {event['title']}")
+        if event["type"] != "updated":
+            continue
+        for field, new in event["new_values"].items():
+            if field == "description_raw":
+                print("    description changed")
+            else:
+                print(f"    {field}: {event['old_values'][field]} -> {new}")
