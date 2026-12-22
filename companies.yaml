@@ -45,6 +45,7 @@
 - {name: Simplismart, source: keka, slug: simplismarttech, region: indian}  # simplismart.ai/careers
 - {name: Vyapar, source: keka, slug: vyaparapp, region: indian}  # vyaparapp.in/careers
 - {name: WebEngage, source: keka, slug: webklipper, region: indian}  # webengage.com/careers
+- {name: Keka, source: keka, slug: hr, region: indian}  # keka.com/careers
 
 - {name: Nagarro, source: smartrecruiters, slug: Nagarro1, region: global}  # nagarro.com/en/careers
 - {name: MongoDB, source: greenhouse, slug: mongodb, region: global}  # mongodb.com/company/careers/teams/engineering

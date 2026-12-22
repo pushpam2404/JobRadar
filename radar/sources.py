@@ -1,0 +1,181 @@
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+from radar.http import FetchError, Http
+from radar.locations import join_places, locate, says_remote
+
+
+@dataclass(frozen=True)
+class Job:
+    external_id: str
+    title: str
+    url: str
+    department: str | None
+    employment_type: str | None
+    description_raw: str | None
+    location_raw: str
+    is_remote: bool
+    posted_at: datetime | None
+
+
+def fetch_jobs(http: Http, source: str, slug: str) -> list[Job]:
+    """Return every job on a board, or raise. A partial list is never returned."""
+    jobs = ADAPTERS[source](http, slug)
+    if len({job.external_id for job in jobs}) != len(jobs):
+        raise FetchError("The feed repeated a job id")
+    if not all(job.title and job.url for job in jobs):
+        raise FetchError("The feed has a job without a title or link")
+    return jobs
+
+
+def _greenhouse(http: Http, slug: str) -> list[Job]:
+    # This API also serves boards hosted on job-boards.eu.greenhouse.io.
+    url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs"
+    data = http.get_json(url, content="true")
+    return [
+        Job(
+            external_id=str(row["id"]),
+            title=row["title"].strip(),
+            url=row["absolute_url"],
+            department=", ".join(d["name"] for d in row["departments"]) or None,
+            employment_type=None,
+            description_raw=row["content"],
+            location_raw=row["location"]["name"],
+            is_remote=says_remote(row["location"]["name"]),
+            posted_at=_parse_time(row["first_published"]),
+        )
+        for row in data["jobs"]
+    ]
+
+
+def _lever(http: Http, slug: str) -> list[Job]:
+    jobs = []
+    for row in http.get_json(f"https://api.lever.co/v0/postings/{slug}", mode="json"):
+        categories = row["categories"]
+        places = categories.get("allLocations") or [categories.get("location") or ""]
+        location = join_places([_with_country(p, row["country"]) for p in places])
+        sections = "".join(f"<h3>{s['text']}</h3>{s['content']}" for s in row["lists"])
+        jobs.append(
+            Job(
+                external_id=row["id"],
+                title=row["text"].strip(),
+                url=row["hostedUrl"],
+                department=categories.get("department") or categories.get("team"),
+                employment_type=categories.get("commitment"),
+                description_raw=row["description"] + sections + row["additional"],
+                location_raw=location,
+                is_remote=row["workplaceType"] == "remote" or says_remote(location),
+                posted_at=datetime.fromtimestamp(row["createdAt"] / 1000, UTC),
+            )
+        )
+    return jobs
+
+
+def _ashby(http: Http, slug: str) -> list[Job]:
+    data = http.get_json(f"https://api.ashbyhq.com/posting-api/job-board/{slug}")
+    jobs = []
+    for row in data["jobs"]:
+        if not row["isListed"]:
+            continue
+        location = join_places([_ashby_place(p) for p in [row, *row["secondaryLocations"]]])
+        jobs.append(
+            Job(
+                external_id=row["id"],
+                title=row["title"].strip(),
+                url=row["jobUrl"],
+                department=row["department"],
+                employment_type=row["employmentType"],
+                description_raw=row["descriptionHtml"],
+                location_raw=location,
+                is_remote=bool(row["isRemote"]) or says_remote(location),
+                posted_at=_parse_time(row["publishedAt"]),
+            )
+        )
+    return jobs
+
+
+def _ashby_place(row: dict[str, Any]) -> str:
+    address = (row.get("address") or {}).get("postalAddress") or {}
+    return _with_country(row["location"], address.get("addressCountry"))
+
+
+def _keka(http: Http, slug: str) -> list[Job]:
+    board = f"https://{slug}.keka.com/careers"
+    jobs = []
+    for row in http.get_json(f"{board}/api/jobs/default/active"):
+        places = [
+            ", ".join(filter(None, map(place.get, ("name", "city", "countryName"))))
+            for place in row["jobLocations"]
+        ]
+        location = join_places(places)
+        jobs.append(
+            Job(
+                external_id=str(row["id"]),
+                title=row["title"].strip(),
+                url=f"{board}/jobdetails/{row['id']}",
+                department=row.get("departmentName"),
+                employment_type=None,
+                description_raw=row["description"],
+                location_raw=location,
+                is_remote=says_remote(location),
+                posted_at=_parse_time(row["publishedOn"]),
+            )
+        )
+    return jobs
+
+
+def _smartrecruiters(http: Http, slug: str) -> list[Job]:
+    url = f"https://api.smartrecruiters.com/v1/companies/{slug}/postings"
+    rows: list[dict[str, Any]] = []
+    while True:
+        page = http.get_json(url, limit=100, offset=len(rows))
+        rows += page["content"]
+        if len(rows) >= page["totalFound"]:
+            break
+        if not page["content"]:
+            raise FetchError(f"Got {len(rows)} of {page['totalFound']} postings")
+
+    jobs = []
+    for row in rows:
+        location = row["location"]["fullLocation"]
+        is_remote = row["location"]["remote"]
+        # The list has no descriptions. Each one costs a request, so skip jobs abroad.
+        description = None
+        if locate(location, is_remote).india_status != "no":
+            sections = http.get_json(f"{url}/{row['id']}")["jobAd"]["sections"]
+            description = "".join(
+                f"<h3>{s['title']}</h3>{s['text']}" for s in sections.values() if s.get("text")
+            )
+        jobs.append(
+            Job(
+                external_id=row["id"],
+                title=row["name"].strip(),
+                url=f"https://jobs.smartrecruiters.com/{slug}/{row['id']}",
+                department=(row.get("department") or {}).get("label"),
+                employment_type=(row.get("typeOfEmployment") or {}).get("label"),
+                description_raw=description,
+                location_raw=location,
+                is_remote=is_remote,
+                posted_at=_parse_time(row["releasedDate"]),
+            )
+        )
+    return jobs
+
+
+def _with_country(place: str, country: str | None) -> str:
+    return f"{place} ({country})" if country and country not in place else place
+
+
+def _parse_time(value: str | None) -> datetime | None:
+    return datetime.fromisoformat(value) if value else None
+
+
+ADAPTERS: dict[str, Callable[[Http, str], list[Job]]] = {
+    "greenhouse": _greenhouse,
+    "lever": _lever,
+    "ashby": _ashby,
+    "keka": _keka,
+    "smartrecruiters": _smartrecruiters,
+}

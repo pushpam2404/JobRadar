@@ -1,7 +1,7 @@
 [project]
 name = "job-radar"
 version = "0.1.0"
-description = "Tracks openings on Indian companies' career pages and alerts on Telegram"
+description = "Tracks openings on Indian companies' career pages and alerts by email"
 requires-python = ">=3.12"
 dependencies = ["httpx", "psycopg[binary]", "python-dotenv", "pyyaml"]
 
