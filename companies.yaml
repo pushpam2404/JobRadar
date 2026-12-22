@@ -1,0 +1,59 @@
+# region: indian = founded in India or run mainly from India; global = everyone else.
+# The comment is the official page that links to the job board. Recheck it if a company starts failing.
+- {name: Paytm, source: lever, slug: paytm, region: indian}  # paytm.com/careers
+- {name: Meesho, source: lever, slug: meesho, region: indian}  # meesho.io/jobs
+- {name: CRED, source: lever, slug: cred, region: indian}  # careers.cred.club/openings
+- {name: Hevo Data, source: lever, slug: hevodata, region: indian}  # hevodata.com/careers
+- {name: MindTickle, source: lever, slug: mindtickle, region: indian}  # mindtickle.com/careers
+- {name: FamApp, source: lever, slug: fampay, region: indian}  # famapp.in/careers
+- {name: Zeta, source: lever, slug: zeta, region: indian}  # zeta.tech/in/careers
+- {name: Wayground, source: lever, slug: Wayground, region: indian}  # wayground.com/home/careers (was Quizizz)
+- {name: Safe Security, source: lever, slug: safe, region: indian}  # safe.security/careers
+- {name: Acceldata, source: lever, slug: acceldata, region: indian}  # acceldata.io/careers
+- {name: Pocket FM, source: lever, slug: pocketfm, region: indian}  # pocketfm.com/careers
+- {name: Groww, source: greenhouse, slug: groww, region: indian}  # groww.in/careers (EU site)
+- {name: Razorpay, source: greenhouse, slug: razorpaysoftwareprivatelimited, region: indian}  # razorpay.com/jobs
+- {name: Glance, source: greenhouse, slug: glance, region: indian}  # glance.com/careers, inmobi.com/company/careers
+- {name: Sigmoid, source: greenhouse, slug: sigmoid, region: indian}  # sigmoid.com/careers
+- {name: Druva, source: greenhouse, slug: druva, region: indian}  # druva.com/about/careers
+- {name: Sahaj, source: greenhouse, slug: sahajsoftware, region: indian}  # sahaj.ai/careers (EU site)
+- {name: Emergent, source: greenhouse, slug: emergentlabsinc, region: indian}  # emergent.sh/careers
+- {name: CloudSEK, source: greenhouse, slug: cloudsek, region: indian}  # cloudsek.com/careers
+- {name: Graviton Research Capital, source: greenhouse, slug: gravitonresearchcapital, region: indian}  # gravitontrading.com/careers.html
+- {name: Freshworks, source: smartrecruiters, slug: Freshworks, region: indian}  # freshworks.com/company/careers
+- {name: PhonePe, source: smartrecruiters, slug: PHONEPELIMITED, region: indian}  # phonepe.com/careers/job-openings
+- {name: Atlan, source: ashby, slug: atlan, region: indian}  # atlan.com/careers
+- {name: SigNoz, source: ashby, slug: SigNoz, region: indian}  # signoz.io/careers
+- {name: Sarvam AI, source: ashby, slug: sarvam, region: indian}  # sarvam.ai/careers
+- {name: Smallest.ai, source: ashby, slug: smallest, region: indian}  # smallest.ai/careers
+- {name: SpotDraft, source: ashby, slug: spotdraft, region: indian}  # spotdraft.com/careers
+- {name: Headout, source: ashby, slug: headout, region: indian}  # headout.com/careers
+- {name: Jupiter, source: keka, slug: jupiter, region: indian}  # jupiter.money/careers
+- {name: Zluri, source: keka, slug: zluri, region: indian}  # zluri.com/careers
+- {name: Wingify, source: keka, slug: wingify, region: indian}  # wingify.com/careers
+- {name: Toddle, source: keka, slug: toddle, region: indian}  # toddleapp.com/careers
+- {name: BIK, source: keka, slug: comida, region: indian}  # bik.ai/careers
+- {name: Signzy, source: keka, slug: signzy, region: indian}  # signzy.com/careers
+- {name: Skit.ai, source: keka, slug: skit, region: indian}  # skit.ai/careers
+- {name: Skydo, source: keka, slug: skydo, region: indian}  # skydo.com/careers
+- {name: SquadStack, source: keka, slug: squadrun, region: indian}  # squadstack.ai/careers
+- {name: CloudThat, source: keka, slug: cloudthat, region: indian}  # cloudthat.com/careers
+- {name: GoKwik, source: keka, slug: gokwik, region: indian}  # gokwik.co/careers
+- {name: Kapture CX, source: keka, slug: kapturecrm, region: indian}  # kapture.cx/careers
+- {name: Ripik.ai, source: keka, slug: ripiktechnologyprivatelimited, region: indian}  # ripik.ai/careers
+- {name: Scrut, source: keka, slug: scrut, region: indian}  # scrut.io/careers
+- {name: Simplismart, source: keka, slug: simplismarttech, region: indian}  # simplismart.ai/careers
+- {name: Vyapar, source: keka, slug: vyaparapp, region: indian}  # vyaparapp.in/careers
+- {name: WebEngage, source: keka, slug: webklipper, region: indian}  # webengage.com/careers
+
+- {name: Nagarro, source: smartrecruiters, slug: Nagarro1, region: global}  # nagarro.com/en/careers
+- {name: MongoDB, source: greenhouse, slug: mongodb, region: global}  # mongodb.com/company/careers/teams/engineering
+- {name: Fivetran, source: greenhouse, slug: fivetran, region: global}  # fivetran.com/careers
+- {name: Tower Research Capital, source: greenhouse, slug: towerresearchcapital, region: global}  # tower-research.com/open-positions
+- {name: Truecaller, source: greenhouse, slug: truecaller, region: global}  # truecaller.com/careers
+- {name: Arcesium, source: greenhouse, slug: arcesiumllc, region: global}  # arcesium.com/careers
+- {name: HighRadius, source: greenhouse, slug: highradius, region: global}  # highradius.com/about-us/careers
+- {name: Zenoti, source: greenhouse, slug: zenoti, region: global}  # zenoti.com/company/careers
+- {name: Sumo Logic, source: greenhouse, slug: sumologic, region: global}  # sumologic.com/careers
+- {name: Observe.AI, source: greenhouse, slug: observeai, region: global}  # observe.ai/careers
+- {name: Tekion, source: ashby, slug: tekion, region: global}  # tekion.com/careers
