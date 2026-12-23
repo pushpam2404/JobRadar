@@ -80,6 +80,16 @@ def test_update_keeps_only_the_changed_values(conn: Connection) -> None:
     assert event["new_values"] == {"title": "Platform Intern"}
 
 
+def test_description_edit_keeps_both_full_texts(conn: Connection) -> None:
+    crawl(conn, INTERN)
+    crawl(conn, replace(INTERN, description_raw="<p>₹50k a month</p>"))
+    crawl(conn, replace(INTERN, description_raw="<p>₹50k a month</p>"))
+    updates = conn.execute("SELECT * FROM job_events WHERE type = 'updated'").fetchall()
+    assert [(u["old_values"], u["new_values"]) for u in updates] == [
+        ({"description_raw": "<p>Build things</p>"}, {"description_raw": "<p>₹50k a month</p>"})
+    ]
+
+
 def test_close_then_reopen(conn: Connection) -> None:
     crawl(conn, INTERN, ANALYST)
     crawl(conn, INTERN)

@@ -19,7 +19,7 @@ from radar.config import Company, load_companies, load_filters
 from radar.http import Http
 from radar.locations import find_cities
 from radar.sources import REQUEST_INTERVALS, Job, fetch_jobs
-from radar.store import Connection, connect, save_crawl, save_failure
+from radar.store import Connection, connect, load_described_jobs, save_crawl, save_failure
 
 CRAWL_LOCK = 7_201_500
 
@@ -56,7 +56,10 @@ def crawl(conn: Connection) -> None:
     # Workday often answers 429, so its boards take turns too.
     workers = {c.source: ThreadPoolExecutor(max_workers=1) for c in companies}
     clients = {source: Http(REQUEST_INTERVALS[source]) for source in workers}
-    fetches = {workers[c.source].submit(_timed_fetch, clients[c.source], c): c for c in companies}
+    fetches = {}
+    for c in companies:
+        saved = load_described_jobs(conn, c) if c.source == "workday" else {}
+        fetches[workers[c.source].submit(_timed_fetch, clients[c.source], c, saved)] = c
     failures = 0
     waiting = set(fetches)
     while waiting:
@@ -69,8 +72,8 @@ def crawl(conn: Connection) -> None:
     _send_alerts(conn)
 
 
-def _timed_fetch(http: Http, company: Company) -> Fetched:
-    return datetime.now(UTC), fetch_jobs(http, company.source, company.slug)
+def _timed_fetch(http: Http, company: Company, saved: dict[str, Job]) -> Fetched:
+    return datetime.now(UTC), fetch_jobs(http, company.source, company.slug, saved)
 
 
 def _save(

@@ -33,7 +33,7 @@ uv run radar crawl       # the first crawl saves every job and sends no alerts
 
 ## Schedule it
 
-`.github/workflows/crawl.yml` crawls every 3 hours on GitHub Actions and stores everything in a hosted Postgres on [Neon](https://neon.com), so no laptop has to be on.
+`.github/workflows/crawl.yml` asks GitHub Actions for a crawl every hour (GitHub skips many of them) and stores everything in a hosted Postgres on [Neon](https://neon.com), so no laptop has to be on.
 
 1. Create a Neon project and copy its address with connection pooling off. The crawl's lock doesn't work through the pooler.
 2. Load `schema.sql` into it.
@@ -49,3 +49,4 @@ To run it on a Mac instead, use `./schedule.sh`. Run it again after changing the
 - A failed fetch never closes a job. If a company drops to zero jobs, they close only when the next successful crawl is empty too.
 - Jobs outside India are stored but hidden, so a wrong location rule can be fixed without losing history.
 - A remote role that doesn't say where is shown as unclear.
+- Workday refuses frequent requests, so a saved job's page is read again only if its title, link or location changes. Later edits to its description are missed.

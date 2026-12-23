@@ -1,6 +1,7 @@
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from datetime import UTC, datetime
+from hashlib import md5
 from typing import Any, Literal
 
 import psycopg
@@ -24,6 +25,11 @@ TRACKED = (
     "is_remote",
     "posted_at",
 )
+# Descriptions are 95% of the data and Neon caps monthly downloads, so crawls read their hashes.
+STORED = ", ".join(
+    ["id", "external_id", "closed_at", "md5(description_raw) AS description_md5"]
+    + [field for field in TRACKED if field != "description_raw"]
+)
 
 
 @dataclass(frozen=True)
@@ -34,6 +40,17 @@ class CrawlResult:
 
 def connect(url: str) -> Connection:
     return psycopg.connect(url, row_factory=dict_row, options="-c timezone=UTC", autocommit=True)
+
+
+def load_described_jobs(conn: Connection, company: Company) -> dict[str, Job]:
+    """Return the open jobs whose description is already saved, by external id."""
+    columns = ", ".join(field.name for field in fields(Job))
+    rows = conn.execute(
+        f"""SELECT {columns} FROM jobs WHERE company = %s AND source = %s
+            AND closed_at IS NULL AND description_raw IS NOT NULL""",
+        (company.name, company.source),
+    )
+    return {row["external_id"]: Job(**row) for row in rows}
 
 
 def save_crawl(
@@ -49,7 +66,9 @@ def save_crawl(
     with conn.transaction():
         stored = {
             row["external_id"]: row
-            for row in conn.execute("SELECT * FROM jobs WHERE company = %s AND source = %s", key)
+            for row in conn.execute(
+                f"SELECT {STORED} FROM jobs WHERE company = %s AND source = %s", key
+            )
         }
         first_crawl = not conn.execute(
             "SELECT 1 FROM crawl_runs WHERE company = %s AND source = %s AND status = 'ok' LIMIT 1",
@@ -89,6 +108,12 @@ def save_crawl(
                 continue
             if row["closed_at"]:
                 add_event(row["id"], "reopened", {"closed_at": row["closed_at"]}, {"closed_at": None})
+            if row["description_md5"] == _md5(job.description_raw):
+                row["description_raw"] = job.description_raw
+            else:
+                row |= conn.execute(
+                    "SELECT description_raw FROM jobs WHERE id = %s", (row["id"],)
+                ).fetchone()
             old, new = _tracked(row), _tracked(asdict(job))
             changed = [field for field in TRACKED if old[field] != new[field]]
             if changed:
@@ -169,6 +194,10 @@ def _update_job(conn: Connection, job_id: int, job: Job, now: datetime) -> None:
 
 def _tracked(values: dict[str, Any]) -> dict[str, Any]:
     return {field: values[field] for field in TRACKED}
+
+
+def _md5(text: str | None) -> str | None:
+    return None if text is None else md5(text.encode()).hexdigest()
 
 
 def _to_json(values: dict[str, Any] | None) -> Jsonb | None:

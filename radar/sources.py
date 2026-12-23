@@ -21,9 +21,15 @@ class Job:
     posted_at: datetime | None
 
 
-def fetch_jobs(http: Http, source: str, slug: str) -> list[Job]:
-    """Return every job on a board, or raise. A partial list is never returned."""
-    jobs = ADAPTERS[source](http, slug)
+def fetch_jobs(http: Http, source: str, slug: str, saved: dict[str, Job]) -> list[Job]:
+    """Return every job on a board, or raise. A partial list is never returned.
+
+    Workday takes the details of jobs in `saved` from there instead of asking again.
+    """
+    if source == "workday":
+        jobs = _workday(http, slug, saved)
+    else:
+        jobs = ADAPTERS[source](http, slug)
     if len({job.external_id for job in jobs}) != len(jobs):
         raise FetchError("The feed repeated a job id")
     if not all(job.title and job.url for job in jobs):
@@ -165,7 +171,7 @@ def _smartrecruiters(http: Http, slug: str) -> list[Job]:
     return jobs
 
 
-def _workday(http: Http, slug: str) -> list[Job]:
+def _workday(http: Http, slug: str, saved: dict[str, Job]) -> list[Job]:
     """The slug is host/site, as in postman.wd108/careers."""
     host, site = slug.split("/")
     board = f"https://{host}.myworkdayjobs.com"
@@ -182,11 +188,17 @@ def _workday(http: Http, slug: str) -> list[Job]:
     jobs = []
     for row in rows:
         path = row["externalPath"]
+        external_id, title = path.rpartition("_")[2], row["title"].strip()
+        url = f"{board}/{site}{path}"
         location = row.get("locationsText") or ""
         description = posted_at = None
-        # Each detail costs a request, so skip jobs that are clearly abroad.
+        known = saved.get(external_id)
+        # Each detail costs a request, so skip saved jobs and jobs that are clearly abroad.
         many_places = re.fullmatch(r"\d+ Locations", location)
-        if many_places or locate(location, says_remote(location)).india_status != "no":
+        if known and (known.title, known.url) == (title, url) and _same_places(known, location):
+            location, description = known.location_raw, known.description_raw
+            posted_at = known.posted_at
+        elif many_places or locate(location, says_remote(location)).india_status != "no":
             detail = http.get_json(f"{api}{path}")["jobPostingInfo"]
             country = detail.get("country", {}).get("descriptor")
             main_place = _with_country(detail.get("location", ""), country)
@@ -195,9 +207,9 @@ def _workday(http: Http, slug: str) -> list[Job]:
             posted_at = datetime.fromisoformat(detail["startDate"]).replace(tzinfo=UTC)
         jobs.append(
             Job(
-                external_id=path.rpartition("_")[2],
-                title=row["title"].strip(),
-                url=f"{board}/{site}{path}",
+                external_id=external_id,
+                title=title,
+                url=url,
                 department=None,
                 employment_type=row.get("timeType"),
                 description_raw=description,
@@ -207,6 +219,14 @@ def _workday(http: Http, slug: str) -> list[Job]:
             )
         )
     return jobs
+
+
+def _same_places(saved: Job, listed: str) -> bool:
+    """The list names a lone place but only counts several, so a swap at the same count is missed."""
+    places = saved.location_raw.split("; ")
+    if len(places) == 1:
+        return bool(listed) and places[0] in (listed, f"{listed} (India)")
+    return listed == f"{len(places)} Locations"
 
 
 def _workday_page(http: Http, api: str, offset: int) -> dict[str, Any]:
@@ -228,7 +248,6 @@ ADAPTERS: dict[str, Callable[[Http, str], list[Job]]] = {
     "ashby": _ashby,
     "keka": _keka,
     "smartrecruiters": _smartrecruiters,
-    "workday": _workday,
 }
 # Seconds between requests. Workday answers 429 when asked faster.
 REQUEST_INTERVALS = dict.fromkeys(ADAPTERS, 0.2) | {"workday": 2.0}
