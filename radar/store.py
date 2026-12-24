@@ -142,6 +142,20 @@ def save_failure(conn: Connection, company: Company, started_at: datetime, error
     _add_run(conn, company, started_at, "failed", error=error)
 
 
+def find_failing(conn: Connection, every: int) -> list[DictRow]:
+    """Return the companies whose failures in a row just reached a multiple of `every`."""
+    return conn.execute(
+        """SELECT company, source, count(*) AS runs, max(last_ok) AS last_ok,
+                  (array_agg(error ORDER BY id DESC))[1] AS error
+           FROM (SELECT *, max(id) FILTER (WHERE status = 'ok') OVER board AS last_ok_id,
+                        max(started_at) FILTER (WHERE status = 'ok') OVER board AS last_ok
+                 FROM crawl_runs WINDOW board AS (PARTITION BY company, source)) AS runs
+           WHERE id > coalesce(last_ok_id, 0)
+           GROUP BY company, source HAVING count(*) %% %s = 0 ORDER BY company""",
+        (every,),
+    ).fetchall()
+
+
 def _add_run(
     conn: Connection,
     company: Company,

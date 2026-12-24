@@ -177,17 +177,8 @@ def _workday(http: Http, slug: str, saved: dict[str, Job]) -> list[Job]:
     host, site = slug.split("/")
     board = f"https://{host}.myworkdayjobs.com"
     api = f"{board}/wday/cxs/{host.split('.')[0]}/{site}"
-    page = _workday_page(http, api, 0)
-    # Later pages can report a total of 0, so only the first one counts.
-    total, rows = page["total"], page["jobPostings"]
-    while len(rows) < total and page["jobPostings"]:
-        page = _workday_page(http, api, len(rows))
-        rows += page["jobPostings"]
-    if len(rows) != total:
-        raise FetchError(f"Got {len(rows)} of {total} postings")
-
     jobs = []
-    for row in rows:
+    for row in _workday_rows(http, api):
         path = row["externalPath"]
         external_id, title = path.rpartition("_")[2], row["title"].strip()
         url = f"{board}/{site}{path}"
@@ -228,6 +219,21 @@ def _same_places(saved: Job, listed: str) -> bool:
     if len(places) == 1:
         return bool(listed) and places[0] in (listed, f"{listed} (India)")
     return listed == f"{len(places)} Locations"
+
+
+def _workday_rows(http: Http, api: str) -> list[dict[str, Any]]:
+    """The list can change while it is read, so a miscount or a job without a link gets one re-read."""
+    for _ in range(2):
+        page = _workday_page(http, api, 0)
+        # Later pages can report a total of 0, so only the first one counts.
+        total, rows = page["total"], page["jobPostings"]
+        while len(rows) < total and page["jobPostings"]:
+            page = _workday_page(http, api, len(rows))
+            rows += page["jobPostings"]
+        unlinked = [row for row in rows if "externalPath" not in row]
+        if len(rows) == total and not unlinked:
+            return rows
+    raise FetchError(f"Got {len(rows)} of {total} postings, {len(unlinked)} without a link")
 
 
 def _workday_page(http: Http, api: str, offset: int) -> dict[str, Any]:

@@ -93,13 +93,29 @@ def send_pending(conn: Connection, address: str, password: str) -> int:
     ).fetchall()
     if not pending:
         return 0
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
-        smtp.login(address, password)
-        smtp.send_message(_build_email(pending, address))
+    _send(_build_email(pending, address), address, password)
     conn.execute(
         "UPDATE jobs SET alert_status = 'sent' WHERE id = ANY(%s)", ([row["id"] for row in pending],)
     )
     return len(pending)
+
+
+def send_failing(rows: list[dict[str, Any]], address: str, password: str) -> None:
+    """Email the companies that have stopped loading."""
+    body = "Their saved roles stay open, but new ones are being missed.\n\n" + "\n\n".join(
+        f"{row['company']} ({row['source']}): failed {row['runs']} times in a row\n"
+        f"Last worked: {format_time(row['last_ok']) if row['last_ok'] else 'never'}\n"
+        f"Reason: {row['error']}"
+        for row in rows
+    )
+    names = ", ".join(row["company"] for row in rows)
+    _send(_compose(f"Job Radar can't read {names}", body, address), address, password)
+
+
+def _send(message: EmailMessage, address: str, password: str) -> None:
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
+        smtp.login(address, password)
+        smtp.send_message(message)
 
 
 def _build_email(rows: list[dict[str, Any]], address: str) -> EmailMessage:
@@ -107,14 +123,17 @@ def _build_email(rows: list[dict[str, Any]], address: str) -> EmailMessage:
     if len(rows) > 1:
         companies = dict.fromkeys(row["company"] for row in rows)
         subject = f"{len(rows)} new roles: {', '.join(companies)}"
+    return _compose(subject, "\n\n\n".join(_describe(row) for row in rows), address)
 
+
+def _compose(subject: str, body: str, address: str) -> EmailMessage:
     message = EmailMessage()
     user, domain = address.split("@")
     message["From"] = address
     # The +jobradar tag gives a Gmail filter something exact to match.
     message["To"] = f"{user}+jobradar@{domain}"
     message["Subject"] = " ".join(subject.split())
-    message.set_content("\n\n\n".join(_describe(row) for row in rows))
+    message.set_content(body)
     return message
 
 

@@ -29,7 +29,7 @@ uv run radar crawl       # the first crawl saves every job and sends no alerts
 | `uv run radar crawl` | Checks every company once, then sends all new matches in one email. Takes about 5 minutes. |
 | `uv run radar list --city Bangalore` | Open roles that match `filters.yaml`. Leave out `--city` for all of India. Set `internships_only: false` there to see jobs too. |
 | `uv run radar history Paytm` | Every change recorded at one company. |
-| `uv run pytest` | Tests for change detection and locations. Needs the database running. |
+| `uv run pytest` | Tests for change detection, locations and reading each job site. Needs the database running. |
 
 ## Schedule it
 
@@ -49,6 +49,7 @@ To run it on a Mac instead, use `./schedule.sh`. Run it again after changing the
 
 - `jobs` holds the current state, `job_events` is append-only, and `crawl_runs` logs every attempt.
 - A failed fetch never closes a job. If a company drops to zero jobs, they close only when the next successful crawl is empty too.
+- A company that fails 8 crawls in a row, about a day, is reported by email, then once a day until it works.
 - Jobs outside India are stored but hidden, so a wrong location rule can be fixed without losing history.
 - A remote role that doesn't say where is shown as unclear.
 - Workday refuses frequent requests, so a saved job's page is read again only if its title, link or location changes. Later edits to its description are missed.

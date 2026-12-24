@@ -12,6 +12,7 @@ from radar.alerts import (
     format_time,
     format_years,
     matches,
+    send_failing,
     send_pending,
     should_alert,
 )
@@ -19,9 +20,18 @@ from radar.config import Company, load_companies, load_filters
 from radar.http import Http
 from radar.locations import find_cities
 from radar.sources import REQUEST_INTERVALS, Job, fetch_jobs
-from radar.store import Connection, connect, load_described_jobs, save_crawl, save_failure
+from radar.store import (
+    Connection,
+    connect,
+    find_failing,
+    load_described_jobs,
+    save_crawl,
+    save_failure,
+)
 
 CRAWL_LOCK = 7_201_500
+# Crawls run every 3 hours, so this is about a day of failures, and one reminder a day after that.
+WARN_AFTER_FAILURES = 8
 
 type Fetched = tuple[datetime, list[Job]]
 
@@ -69,7 +79,7 @@ def crawl(conn: Connection) -> None:
         for fetch in finished:
             failures += not _save(conn, fetches[fetch], fetch, alert_rule)
     print(f"\n{len(fetches) - failures} of {len(fetches)} companies crawled")
-    _send_alerts(conn)
+    _send_alerts(conn, {(company.name, company.source) for company in companies})
 
 
 def _timed_fetch(http: Http, company: Company, saved: dict[str, Job]) -> Fetched:
@@ -98,13 +108,21 @@ def _save(
     return True
 
 
-def _send_alerts(conn: Connection) -> None:
+def _send_alerts(conn: Connection, current: set[tuple[str, str]]) -> None:
     address, password = os.getenv("GMAIL_ADDRESS"), os.getenv("GMAIL_APP_PASSWORD")
     if not address or not password:
         print("Alerts are off: set GMAIL_ADDRESS and GMAIL_APP_PASSWORD in .env")
         return
     try:
         print(f"{send_pending(conn, address, password)} alerts sent")
+        failing = [
+            row
+            for row in find_failing(conn, WARN_AFTER_FAILURES)
+            if (row["company"], row["source"]) in current
+        ]
+        if failing:
+            send_failing(failing, address, password)
+            print(f"Warned about {len(failing)} companies that keep failing")
     except (smtplib.SMTPException, OSError) as error:
         print(f"Gmail failed ({type(error).__name__}). Unsent alerts go out on the next run.")
 

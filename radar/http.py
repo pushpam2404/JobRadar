@@ -48,6 +48,8 @@ class Http:
                 problem = f"HTTP {response.status_code}"
                 if response.status_code != 429 and response.status_code < 500:
                     raise FetchError(f"{problem} from {url}")
+                if response.status_code == 429:
+                    wait = min(15 * 2**attempt, MAX_WAIT)
                 retry_after = response.headers.get("Retry-After", "")
                 if retry_after.isdigit():
                     wait = min(int(retry_after), MAX_WAIT)

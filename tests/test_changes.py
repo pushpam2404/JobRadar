@@ -8,7 +8,7 @@ import pytest
 
 from radar.config import ROOT, Company
 from radar.sources import Job
-from radar.store import Connection, connect, save_crawl, save_failure
+from radar.store import Connection, connect, find_failing, save_crawl, save_failure
 
 ACME = Company("Acme", "lever", "acme", "indian")
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
@@ -118,6 +118,19 @@ def test_failed_run_closes_nothing(conn: Connection) -> None:
     crawl(conn, INTERN)
     save_failure(conn, ACME, NOW, "timeout")
     assert events(conn) == [("opened", "1")]
+
+
+def test_failures_in_a_row_are_reported_at_every_multiple(conn: Connection) -> None:
+    def fail() -> list[int]:
+        save_failure(conn, ACME, NOW, "timeout")
+        return [row["runs"] for row in find_failing(conn, 2)]
+
+    crawl(conn, INTERN)
+    assert find_failing(conn, 2) == []
+    assert [fail() for _ in range(4)] == [[], [2], [], [4]]
+    crawl(conn, INTERN)
+    assert find_failing(conn, 2) == []
+    assert [fail(), fail()] == [[], [2]]
 
 
 def test_zero_jobs_needs_a_second_empty_crawl(conn: Connection) -> None:
