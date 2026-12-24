@@ -72,6 +72,22 @@ def test_new_job_alerts_once(conn: Connection) -> None:
     assert pending(conn) == ["2"]
 
 
+def test_job_that_starts_to_match_alerts_once(conn: Connection) -> None:
+    def crawl_for_india(*jobs: Job) -> None:
+        save_crawl(conn, ACME, NOW, list(jobs), lambda job: job.location_raw == "Bengaluru")
+
+    abroad = replace(ANALYST, location_raw="Singapore")
+    crawl_for_india(INTERN, abroad)
+    crawl_for_india(replace(INTERN, title="Platform Intern"), abroad)
+    assert pending(conn) == []
+    crawl_for_india(INTERN, ANALYST)
+    assert pending(conn) == ["2"]
+    conn.execute("UPDATE jobs SET alert_status = 'sent' WHERE alert_status = 'pending'")
+    crawl_for_india(INTERN, abroad)
+    crawl_for_india(INTERN, ANALYST)
+    assert pending(conn) == []
+
+
 def test_update_keeps_only_the_changed_values(conn: Connection) -> None:
     crawl(conn, INTERN)
     crawl(conn, replace(INTERN, title="Platform Intern"))

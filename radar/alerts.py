@@ -41,6 +41,8 @@ def matches(
     employment_type: str | None,
     description: str | None,
 ) -> bool:
+    # Internshala titles end in the employer, and "Acme Finance" says nothing about the role.
+    title = title.partition(" at ")[0]
     words = _normalise(title)
     words_with_team = _normalise(f"{title} {department or ''}")
     if _has_any(words_with_team, filters.exclude):

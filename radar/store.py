@@ -27,7 +27,7 @@ TRACKED = (
 )
 # Descriptions are 95% of the data and Neon caps monthly downloads, so crawls read their hashes.
 STORED = ", ".join(
-    ["id", "external_id", "closed_at", "md5(description_raw) AS description_md5"]
+    ["id", "external_id", "closed_at", "alert_status", "md5(description_raw) AS description_md5"]
     + [field for field in TRACKED if field != "description_raw"]
 )
 
@@ -123,6 +123,11 @@ def save_crawl(
                     {field: old[field] for field in changed},
                     {field: new[field] for field in changed},
                 )
+                before = Job(external_id=job.external_id, **old)
+                if row["alert_status"] == "none" and should_alert(job) and not should_alert(before):
+                    conn.execute(
+                        "UPDATE jobs SET alert_status = 'pending' WHERE id = %s", (row["id"],)
+                    )
             _update_job(conn, row["id"], job, started_at)
 
         for row in stored.values():
