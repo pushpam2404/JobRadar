@@ -2,7 +2,7 @@ name: Crawl
 
 on:
   schedule:
-    # GitHub skips many scheduled runs, so ask hourly to get one every few hours.
+    # A backup: cron-job.org starts this workflow every 3 hours, and GitHub skips many of its own runs.
     - cron: "17 * * * *"
   workflow_dispatch:
 

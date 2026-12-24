@@ -33,11 +33,13 @@ uv run radar crawl       # the first crawl saves every job and sends no alerts
 
 ## Schedule it
 
-`.github/workflows/crawl.yml` asks GitHub Actions for a crawl every hour (GitHub skips many of them) and stores everything in a hosted Postgres on [Neon](https://neon.com), so no laptop has to be on.
+`.github/workflows/crawl.yml` crawls on GitHub Actions and stores everything in a hosted Postgres on [Neon](https://neon.com), so no laptop has to be on.
 
 1. Create a Neon project and copy its address with connection pooling off. The crawl's lock doesn't work through the pooler.
 2. Load `schema.sql` into it.
 3. Add `DATABASE_URL`, `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` as Actions secrets in the GitHub repo.
+
+GitHub skips many scheduled runs, so a [cron-job.org](https://cron-job.org) job starts the workflow every 3 hours, using a GitHub token that can only run this repo's Actions. The schedule in the workflow file is the backup.
 
 Put the same `DATABASE_URL` in `.env` to use `radar list` and `radar history` on that data. GitHub pauses the schedule after 60 days without repo activity; the Actions tab has a button to turn it back on.
 
