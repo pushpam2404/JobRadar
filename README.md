@@ -24,6 +24,7 @@ It asks what kind of work you want, where, the lowest stipend you'd take and whi
 | `uv run radar setup` | Sets everything up, or changes your preferences. |
 | `uv run radar crawl` | Checks every company once, then sends all new matches in one email. Takes about 20 minutes. |
 | `uv run radar list --city Bangalore` | Open roles that match `filters.yaml`. Leave out `--city` to see them all. |
+| `uv run radar list --min-stipend 5000` | The same list with a lower or higher stipend limit, just this once. |
 | `uv run radar history Paytm` | Every change recorded at one company. |
 | `uv run pytest` | Tests for change detection, filters, locations and reading each job site. Needs the database running. |
 

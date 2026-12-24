@@ -35,7 +35,7 @@ The answers are saved in `filters.yaml`, which you can also edit by hand.
 | `looking_for` | `internships`, `jobs` or `both`. |
 | `areas` | Kinds of work: `software`, `web`, `data`, `ai`, `cloud`, `security`, `testing`, `hardware`, `product`. |
 | `places` | Cities and `Remote`, as in `[Bengaluru, Remote]`. `[]` means remote and anywhere in India. A role that doesn't name its city still shows. |
-| `min_stipend` | Rupees a month. Hides an internship when the most it offers is less than this. `0` shows unpaid ones. If the listing doesn't state a monthly stipend, it still shows. |
+| `min_stipend` | Rupees a month. Hides an internship when the most it offers is less than this. `0` shows unpaid ones. If the listing doesn't state a monthly stipend, it still shows. `uv run radar list --min-stipend 5000` tries another limit without saving it. |
 | `max_years` | Hides jobs that ask for more experience than this. |
 | `exclude` | Hides roles with one of these words in the title or team. |
 | `skip_companies` | Names from `companies.yaml` that shouldn't be crawled. |

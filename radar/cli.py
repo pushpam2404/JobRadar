@@ -4,6 +4,7 @@ import smtplib
 import sys
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from dataclasses import replace
 from datetime import UTC, datetime
 from functools import partial
 
@@ -44,6 +45,9 @@ def main() -> None:
     commands.add_parser("crawl", help="check every company once, then send alerts")
     list_parser = commands.add_parser("list", help="show open roles that match filters.yaml")
     list_parser.add_argument("--city")
+    list_parser.add_argument(
+        "--min-stipend", type=int, help="rupees a month, instead of the one in filters.yaml"
+    )
     history_parser = commands.add_parser("history", help="show every change at one company")
     history_parser.add_argument("company")
     args = parser.parse_args()
@@ -62,7 +66,7 @@ def main() -> None:
         if args.command == "crawl":
             crawl(conn)
         elif args.command == "list":
-            list_jobs(conn, args.city)
+            list_jobs(conn, args.city, args.min_stipend)
         else:
             show_history(conn, args.company)
 
@@ -139,11 +143,13 @@ def _send_alerts(conn: Connection, current: set[tuple[str, str]]) -> None:
         print(f"Gmail failed ({type(error).__name__}). Unsent alerts go out on the next run.")
 
 
-def list_jobs(conn: Connection, city: str | None) -> None:
+def list_jobs(conn: Connection, city: str | None, min_stipend: int | None) -> None:
     wanted = set(find_cities(city)) if city else None
     if wanted == set():
         sys.exit(f"Unknown city: {city}")
     filters = load_filters()
+    if min_stipend is not None:
+        filters = replace(filters, min_stipend=min_stipend)
     current = {(company.name, company.source) for company in load_companies()}
     rows = conn.execute(
         """SELECT * FROM jobs WHERE closed_at IS NULL AND india_status <> 'no'

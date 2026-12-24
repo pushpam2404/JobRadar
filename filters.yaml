@@ -11,7 +11,7 @@ areas: [software, web, data, ai, cloud, security, testing, hardware, product]
 places: []
 
 # Rupees a month. Hides internships that state less. Ones that state nothing still show.
-min_stipend: 0
+min_stipend: 10000
 
 # Hides jobs that ask for more years of experience. Internships ignore it.
 max_years: 2
