@@ -10,7 +10,7 @@ log="$HOME/Library/Logs/job-radar.log"
 cd "$(dirname "$0")"
 mkdir -p "$app"
 rsync -a --delete --exclude __pycache__ \
-    radar companies.yaml filters.yaml pyproject.toml uv.lock scheduled-crawl.sh .env "$app/"
+    radar companies.yaml filters.yaml words.yaml pyproject.toml uv.lock scheduled-crawl.sh .env "$app/"
 uv sync --quiet --no-dev --project "$app"
 
 times=

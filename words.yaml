@@ -1,0 +1,57 @@
+# The words behind the choices in filters.yaml. Most people never need to edit this file.
+# An internship matches when its title or team has one of the area's `fields`.
+# A job matches when its title has one of the area's `roles` and no senior word.
+# Whole words only, ignoring case and punctuation: "sde 1" also matches "SDE-1".
+student: [intern, interns, internship, internships]
+
+senior:
+  [senior, sr, lead, leader, principal, staff, manager, head, director, vp, avp, president, chief,
+   architect, ii, iii, iv, "2", "3", "4", sde2, sde3, l2, l3, l4, trainer]
+
+areas:
+  software:
+    label: Software and backend development
+    fields: [computer science, software, developer, development engineer, engineer, engineering, sde,
+             sde1, swe, backend, back end, full stack, fullstack, tech, technical, technology, it,
+             systems, product engineering]
+    roles: [software engineer, software developer, software development engineer, associate software,
+            sde, sde1, swe, programmer, backend, back end, full stack, fullstack, python, java, golang,
+            product engineer, forward deployed engineer, system engineer, systems engineer,
+            solution engineer, solutions engineer, implementation engineer, integration engineer,
+            technical support engineer, product support engineer]
+  web:
+    label: Frontend, web and mobile apps
+    fields: [frontend, front end, web development, web developer, mobile app, app development,
+             android, ios]
+    roles: [frontend, front end, web developer, mobile developer, mobile engineer, android, ios]
+  data:
+    label: Data engineering, analytics and science
+    fields: [data, analytics, analyst, quant, quantitative]
+    roles: [data engineer, data engineering, dataops, data analyst, data scientist, data science,
+            decision scientist, analytics engineer, business intelligence, bi developer, power bi, etl,
+            sql, big data, database, quantitative developer, business analyst]
+  ai:
+    label: AI, machine learning and research
+    fields: [ml, ai, machine learning, artificial intelligence, research]
+    roles: [machine learning, ml, mlops, ai engineer, applied ai]
+  cloud:
+    label: Cloud and DevOps
+    fields: [cloud, devops]
+    roles: [devops, cloudops, cloud engineer, aws engineer, azure engineer, site reliability,
+            reliability engineer, platform engineer, infrastructure engineer]
+  security:
+    label: Cybersecurity
+    fields: [security, cybersecurity, threat]
+    roles: [security engineer, security researcher, security analyst]
+  testing:
+    label: Testing and QA
+    fields: [qa, testing]
+    roles: [qa engineer, sdet, test engineer, automation engineer]
+  hardware:
+    label: Embedded systems and robotics
+    fields: [embedded, robotics]
+    roles: [embedded engineer, firmware engineer, robotics engineer]
+  product:
+    label: Product management
+    fields: [product management, product manager, product specialist]
+    roles: [product analyst]

@@ -6,7 +6,7 @@ from email.message import EmailMessage
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from radar.config import Filters
+from radar.config import REMOTE, Filters
 from radar.locations import locate
 from radar.sources import Job
 from radar.store import Connection
@@ -25,7 +25,9 @@ _STIPEND = re.compile(
     rf"(?:\s*(?:/|per|a)\s*month)?)",
     re.IGNORECASE,
 )
-
+_NOT_MONTHLY = re.compile(
+    r"\s*(?:lump|one[ -]time|(?:/|per|an?)\s*(?:hour|day|week|year|annum))", re.IGNORECASE
+)
 _DURATION = re.compile(r"\bduration:?\s*(\d+\s*(?:weeks?|months?))", re.IGNORECASE)
 _COUNT = r"(?<![\d.])(\d{1,2})(?:\.\d)?\s*(?:\+|plus)?\s*(?:(?:-|–|—|to)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?)\b"
 _YEARS_ASKED = re.compile(
@@ -40,7 +42,11 @@ def matches(
     department: str | None,
     employment_type: str | None,
     description: str | None,
+    cities: list[str],
+    is_remote: bool,
 ) -> bool:
+    if not _is_wanted_place(filters.places, cities, is_remote):
+        return False
     # Internshala titles end in the employer, and "Acme Finance" says nothing about the role.
     title = title.partition(" at ")[0]
     words = _normalise(title)
@@ -48,12 +54,38 @@ def matches(
     if _has_any(words_with_team, filters.exclude):
         return False
     if _has_any(_normalise(f"{title} {employment_type or ''}"), filters.student):
-        return _has_any(words_with_team, filters.fields)
-    if filters.internships_only:
+        if filters.looking_for == "jobs" or not _has_any(words_with_team, filters.fields):
+            return False
+        stipend = monthly_stipend(description)
+        return stipend is None or stipend >= filters.min_stipend
+    if filters.looking_for == "internships":
         return False
     if _has_any(words, filters.senior) or not _has_any(words, filters.roles):
         return False
     return (years_asked(title, description) or 0) <= filters.max_years
+
+
+def _is_wanted_place(wanted: set[str], cities: list[str], is_remote: bool) -> bool:
+    places = {*cities, REMOTE} if is_remote else set(cities)
+    return not wanted or not places or bool(wanted & places)
+
+
+def monthly_stipend(description: str | None) -> int | None:
+    """The most a listing says it pays in rupees a month, 0 if unpaid, None if it doesn't say."""
+    text = _plain_text(description or "")
+    match = _STIPEND.search(text)
+    if not match:
+        return None
+    if match[1].lower() == "unpaid":
+        return 0
+    if _NOT_MONTHLY.match(text, match.end()):
+        return None
+    amounts = [
+        float(number.replace(",", "").rstrip(".")) * (1000 if thousands else 1)
+        for number, thousands in re.findall(r"(\d[\d,]*(?:\.\d+)?)\s*(k?)", match[1], re.IGNORECASE)
+    ]
+    # Anything this small is a typo or in lakhs.
+    return int(max(amounts)) if max(amounts) >= 100 else None
 
 
 def years_asked(title: str, description: str | None) -> int | None:
@@ -68,9 +100,16 @@ def format_years(title: str, description: str | None) -> str:
 
 
 def should_alert(filters: Filters, job: Job) -> bool:
-    if locate(job.location_raw, job.is_remote).india_status == "no":
-        return False
-    return matches(filters, job.title, job.department, job.employment_type, job.description_raw)
+    location = locate(job.location_raw, job.is_remote)
+    return location.india_status != "no" and matches(
+        filters,
+        job.title,
+        job.department,
+        job.employment_type,
+        job.description_raw,
+        location.cities,
+        job.is_remote,
+    )
 
 
 def format_place(row: dict[str, Any]) -> str:
@@ -110,6 +149,11 @@ def send_failing(rows: list[dict[str, Any]], address: str, password: str) -> Non
     )
     names = ", ".join(row["company"] for row in rows)
     _send(_compose(f"Job Radar can't read {names}", body, address), address, password)
+
+
+def send_test(address: str, password: str) -> None:
+    body = "Job Radar can email you. New matches will arrive at this address."
+    _send(_compose("Job Radar test email", body, address), address, password)
 
 
 def _send(message: EmailMessage, address: str, password: str) -> None:

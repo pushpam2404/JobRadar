@@ -19,6 +19,7 @@ from radar.alerts import (
 from radar.config import Company, load_companies, load_filters
 from radar.http import Http
 from radar.locations import find_cities
+from radar.setup import run_setup
 from radar.sources import REQUEST_INTERVALS, Job, fetch_jobs
 from radar.store import (
     Connection,
@@ -39,12 +40,23 @@ type Fetched = tuple[datetime, list[Job]]
 def main() -> None:
     parser = argparse.ArgumentParser(prog="radar")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("setup", help="set everything up, or change your preferences")
     commands.add_parser("crawl", help="check every company once, then send alerts")
     list_parser = commands.add_parser("list", help="show open roles that match filters.yaml")
     list_parser.add_argument("--city")
     history_parser = commands.add_parser("history", help="show every change at one company")
     history_parser.add_argument("company")
     args = parser.parse_args()
+
+    if args.command == "setup":
+        try:
+            if not run_setup():
+                return
+        except (KeyboardInterrupt, EOFError):
+            sys.exit("\nStopped. Run `uv run radar setup` to carry on.")
+        args.command = "crawl"
+    if not os.getenv("DATABASE_URL"):
+        sys.exit("No database yet. Run `uv run radar setup` first.")
 
     with connect(os.environ["DATABASE_URL"]) as conn:
         if args.command == "crawl":
@@ -149,6 +161,8 @@ def list_jobs(conn: Connection, city: str | None) -> None:
             row["department"],
             row["employment_type"],
             row["description_raw"],
+            row["cities"],
+            row["is_remote"],
         ):
             continue
         shown += 1

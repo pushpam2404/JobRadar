@@ -6,44 +6,30 @@ It reads public job feeds from Greenhouse, Lever, Ashby, Keka, SmartRecruiters a
 
 ## Setup
 
-You need Python 3.12, [uv](https://docs.astral.sh/uv/) and Docker. On a Mac: `brew install uv colima docker docker-compose && colima start`.
+You need Python 3.12, [uv](https://docs.astral.sh/uv/) and git. Then:
 
 ```sh
-cp .env.example .env     # set the same password on both lines
-docker-compose up -d --wait     # Postgres on port 5433
-docker-compose exec -T db psql -U radar < schema.sql     # once, creates the tables
-uv sync
-uv run radar crawl       # the first crawl saves every job and sends no alerts
+git clone https://github.com/pushpam2404/JobRadar && cd JobRadar
+uv run radar setup
 ```
 
-### Email alerts
+It asks what kind of work you want, where, the lowest stipend you'd take and which companies to skip. Then it sets up the database, email alerts and the crawl, either online for free or on your laptop. Run it again any time to change your answers.
 
-1. Turn on 2-step verification, then create an app password at https://myaccount.google.com/apppasswords.
-2. Put your address and the 16 letters, without spaces, in `.env`.
-3. In Gmail, create a filter with `To: you+jobradar@gmail.com`. Tick **Skip the Inbox** and **Apply the label**, and pick a new label such as `Job Radar`.
+[SETUP.md](SETUP.md) has every step in detail, how to do them by hand, and fixes for common problems.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `uv run radar crawl` | Checks every company once, then sends all new matches in one email. Takes about 5 minutes. |
-| `uv run radar list --city Bangalore` | Open roles that match `filters.yaml`. Leave out `--city` for all of India. Set `internships_only: false` there to see jobs too. |
+| `uv run radar setup` | Sets everything up, or changes your preferences. |
+| `uv run radar crawl` | Checks every company once, then sends all new matches in one email. Takes about 20 minutes. |
+| `uv run radar list --city Bangalore` | Open roles that match `filters.yaml`. Leave out `--city` to see them all. |
 | `uv run radar history Paytm` | Every change recorded at one company. |
-| `uv run pytest` | Tests for change detection, locations and reading each job site. Needs the database running. |
+| `uv run pytest` | Tests for change detection, filters, locations and reading each job site. Needs the database running. |
 
 ## Schedule it
 
-`.github/workflows/crawl.yml` crawls on GitHub Actions and stores everything in a hosted Postgres on [Neon](https://neon.com), so no laptop has to be on.
-
-1. Create a Neon project and copy its address with connection pooling off. The crawl's lock doesn't work through the pooler.
-2. Load `schema.sql` into it.
-3. Add `DATABASE_URL`, `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` as Actions secrets in the GitHub repo.
-
-GitHub skips many scheduled runs, so a [cron-job.org](https://cron-job.org) job starts the workflow every 3 hours, using a GitHub token that can only run this repo's Actions. The schedule in the workflow file is the backup.
-
-Put the same `DATABASE_URL` in `.env` to use `radar list` and `radar history` on that data. GitHub pauses the schedule after 60 days without repo activity; the Actions tab has a button to turn it back on.
-
-To run it on a Mac instead, use `./schedule.sh`. Run it again after changing the code, `.env`, `companies.yaml` or `filters.yaml`. To stop it: `launchctl bootout gui/$(id -u)/local.job-radar && rm ~/Library/LaunchAgents/local.job-radar.plist`
+`.github/workflows/crawl.yml` crawls on GitHub Actions every 3 hours and stores everything in a hosted Postgres on [Neon](https://neon.com), so no laptop has to be on. On a Mac, `./schedule.sh` does the same locally. [SETUP.md](SETUP.md) covers both.
 
 ## How changes are tracked
 

@@ -1,161 +1,23 @@
-# An internship shows up when its title or team names a field ("Data Science Intern").
-# With internships_only: false, jobs show up too: the title must be one of the roles, with no
-# senior word and at most max_years of experience asked for (or none mentioned).
-# Excluded words always win.
-# Whole words only, ignoring case and punctuation: "sde 1" also matches "SDE-1".
-internships_only: true
+# What Job Radar shows and emails. `uv run radar setup` asks for all of this and rewrites the file.
+
+# internships, jobs or both
+looking_for: internships
+
+# Kinds of work, from words.yaml
+areas: [software, web, data, ai, cloud, security, testing, hardware, product]
+
+# Cities and Remote, as in [Bengaluru, Remote]. [] means anywhere in India.
+# A role that doesn't name its city still shows.
+places: []
+
+# Rupees a month. Hides internships that state less. Ones that state nothing still show.
+min_stipend: 0
+
+# Hides jobs that ask for more years of experience. Internships ignore it.
 max_years: 2
 
-student:
-  [intern, interns, internship, internships]
+# Hides roles with one of these words in the title or team
+exclude: [hr, human resource, human resources, mechanical, materials, talent acquisition, recruiter, recruitment, recruiting, sales, presales, business development, finance, accounting, accounts, marketing, market research, seo, financial analyst, video, transcription, warehouse, teaching assistant]
 
-fields:
-  - computer science
-  - software
-  - developer
-  - development engineer
-  - engineer
-  - engineering
-  - sde
-  - sde1
-  - swe
-  - backend
-  - back end
-  - frontend
-  - front end
-  - full stack
-  - fullstack
-  - data
-  - analytics
-  - ml
-  - ai
-  - machine learning
-  - cloud
-  - devops
-  - security
-  - cybersecurity
-  - threat
-  - qa
-  - testing
-  - tech
-  - technical
-  - technology
-  - it
-  - systems
-  - product engineering
-  - product management
-  - product manager
-  - product specialist
-  - analyst
-  - quant
-  - quantitative
-  - research
-  - artificial intelligence
-  - robotics
-  - embedded
-
-roles:
-  # data
-  - data engineer
-  - data engineering
-  - dataops
-  - data analyst
-  - data scientist
-  - data science
-  - decision scientist
-  - analytics engineer
-  - business intelligence
-  - bi developer
-  - power bi
-  - etl
-  - sql
-  - big data
-  - database
-  # software
-  - software engineer
-  - software developer
-  - software development engineer
-  - associate software
-  - sde
-  - sde1
-  - swe
-  - programmer
-  - backend
-  - back end
-  - frontend
-  - front end
-  - full stack
-  - fullstack
-  - web developer
-  - mobile developer
-  - mobile engineer
-  - android
-  - ios
-  - python
-  - java
-  - golang
-  - product engineer
-  - forward deployed engineer
-  - quantitative developer
-  # ai, cloud, testing and security
-  - machine learning
-  - ml
-  - mlops
-  - ai engineer
-  - applied ai
-  - devops
-  - cloudops
-  - cloud engineer
-  - aws engineer
-  - azure engineer
-  - site reliability
-  - reliability engineer
-  - platform engineer
-  - infrastructure engineer
-  - system engineer
-  - systems engineer
-  - qa engineer
-  - sdet
-  - test engineer
-  - automation engineer
-  - security engineer
-  - security researcher
-  - security analyst
-  # close enough to be worth a look
-  - solution engineer
-  - solutions engineer
-  - implementation engineer
-  - integration engineer
-  - technical support engineer
-  - product support engineer
-  - product analyst
-  - business analyst
-
-senior:
-  [senior, sr, lead, leader, principal, staff, manager, head, director, vp, avp, president, chief,
-   architect, ii, iii, iv, "2", "3", "4", sde2, sde3, l2, l3, l4, trainer]
-
-exclude:
-  - hr
-  - human resource
-  - human resources
-  - mechanical
-  - materials
-  - talent acquisition
-  - recruiter
-  - recruitment
-  - recruiting
-  - sales
-  - presales
-  - business development
-  - finance
-  - accounting
-  - accounts
-  - marketing
-  - market research
-  - seo
-  - financial analyst
-  - video
-  - transcription
-  - warehouse
-  - teaching assistant
+# Names from companies.yaml that shouldn't be crawled
+skip_companies: []
