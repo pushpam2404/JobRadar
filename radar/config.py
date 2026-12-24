@@ -22,6 +22,7 @@ def load_companies() -> list[Company]:
 
 @dataclass(frozen=True)
 class Filters:
+    internships_only: bool
     max_years: int
     student: list[str]
     fields: list[str]

@@ -1,6 +1,6 @@
 # Job Radar
 
-I'm looking for software, backend and data internships and early-career roles in India, and company career pages are where they show up first. Job Radar reads those pages, remembers every opening, edit and closure, and emails me when a role I'd apply to opens.
+I'm looking for software, backend and data internships in India, and company career pages are where they show up first. Job Radar reads those pages, remembers every opening, edit and closure, and emails me when a role I'd apply to opens.
 
 It reads public job feeds from Greenhouse, Lever, Ashby, Keka, SmartRecruiters and Workday. The companies are in `companies.yaml`. The ones left out, and why, are in `unsupported.md`.
 
@@ -27,7 +27,7 @@ uv run radar crawl       # the first crawl saves every job and sends no alerts
 | Command | What it does |
 |---|---|
 | `uv run radar crawl` | Checks every company once, then sends all new matches in one email. Takes about 5 minutes. |
-| `uv run radar list --city Bangalore` | Open roles that match `filters.yaml`. Leave out `--city` for all of India. |
+| `uv run radar list --city Bangalore` | Open roles that match `filters.yaml`. Leave out `--city` for all of India. Set `internships_only: false` there to see jobs too. |
 | `uv run radar history Paytm` | Every change recorded at one company. |
 | `uv run pytest` | Tests for change detection and locations. Needs the database running. |
 

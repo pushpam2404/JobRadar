@@ -1,12 +1,13 @@
-# A role shows up when its title is either
-#   1. a student title plus a field ("Data Science Intern"), or
-#   2. one of the roles, with no senior word and at most max_years of experience asked for.
-# A listing that doesn't mention experience passes. Excluded words always win.
+# An internship shows up when its title or team names a field ("Data Science Intern").
+# With internships_only: false, jobs show up too: the title must be one of the roles, with no
+# senior word and at most max_years of experience asked for (or none mentioned).
+# Excluded words always win.
 # Whole words only, ignoring case and punctuation: "sde 1" also matches "SDE-1".
+internships_only: true
 max_years: 2
 
 student:
-  [intern, interns, internship, trainee, apprentice, apprenticeship, fresher, freshers, graduate]
+  [intern, interns, internship, internships]
 
 fields:
   - software
@@ -31,7 +32,26 @@ fields:
   - cloud
   - devops
   - security
+  - cybersecurity
+  - threat
   - qa
+  - testing
+  - tech
+  - technical
+  - technology
+  - it
+  - systems
+  - product engineering
+  - product management
+  - product manager
+  - product specialist
+  - analyst
+  - quant
+  - quantitative
+  - research
+  - artificial intelligence
+  - robotics
+  - embedded
 
 roles:
   # data
@@ -116,7 +136,9 @@ senior:
 
 exclude:
   - hr
+  - human resource
   - human resources
+  - mechanical
   - talent acquisition
   - recruiter
   - recruitment

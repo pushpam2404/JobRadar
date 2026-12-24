@@ -88,3 +88,24 @@
 - {name: Entrata, source: lever, slug: entrata, region: global}  # entrata.com/careers
 - {name: o9 Solutions, source: workday, slug: o9solutions.wd5/o9SolutionsExternal, region: global}  # o9solutions.com/careers
 - {name: Synechron, source: workday, slug: synechron.wd1/SynechronCareers, region: global}  # synechron.com/careers
+- {name: Karya, source: greenhouse, slug: karya, region: indian}  # karya.in
+- {name: Certa, source: ashby, slug: certa, region: indian}  # certa.ai/careers
+- {name: Interview Kickstart, source: ashby, slug: interview-kickstart, region: indian}  # interviewkickstart.com/careers
+- {name: Coditude, source: keka, slug: coditude, region: indian}  # coditude.com/careers
+- {name: Infra360, source: keka, slug: infra360, region: indian}  # infra360.io/careers
+- {name: Drivetrain, source: lever, slug: drivetrain, region: indian}  # drivetrain.ai
+- {name: Airbound, source: ashby, slug: airbound, region: indian}  # airbound.com/careers
+- {name: 21K School, source: keka, slug: 21kschool, region: indian}  # 21kschool.com/in/careers
+- {name: Pramana, source: keka, slug: pramana, region: indian}  # pramana.ai
+- {name: Pointo, source: keka, slug: pointo, region: indian}  # pointo.in/join-us
+- {name: TVS Next, source: keka, slug: tvsnext, region: indian}  # tvsnext.com/careers
+- {name: HackerRank, source: greenhouse, slug: hackerrank, region: indian}  # hackerrank.com/careers
+- {name: Entropik, source: keka, slug: entropik, region: indian}  # askdecode.ai
+- {name: Loyalytics, source: keka, slug: loyalytics, region: indian}  # loyalytics.ai/about/jobs
+- {name: CoverSelf, source: keka, slug: coverself, region: indian}  # coverself.com
+- {name: SolarSquare, source: keka, slug: solarsquare, region: indian}  # solarsquare.in
+- {name: Nubra, source: keka, slug: zanskar, region: indian}  # nubra.io
+- {name: Merkle Science, source: lever, slug: merklescience, region: global}  # merklescience.com
+- {name: Zebra Technologies, source: workday, slug: zebra.wd501/Zebra_careers, region: global}  # zebra.com/us/en/about-zebra/careers.html
+- {name: Boeing Internships, source: workday, slug: boeing.wd1/INTERN, region: global}  # jobs.boeing.com/internships
+- {name: Rockwell Automation Early Careers, source: workday, slug: rockwellautomation.wd1/External-Rockwell-Automation-Early-Careers, region: global}  # rockwellautomation.com/en-us/careers

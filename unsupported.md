@@ -35,3 +35,5 @@ A wrong or abandoned board looks the same as a company that isn't hiring, so the
 - Sprinklr (Workday): the feed works, but only 2 India engineering roles showed up and its `robots.txt` returned an error.
 - ThoughtSpot (Workday): the linked board returns an error.
 - Niveus Solutions: its careers page now redirects to NTT DATA.
+- CredHive, FinacPlus, Convin, CynLr (Keka and Ashby): boards with open internships on 24 Dec 2026, but no link to them on the official sites. Flentas is the same.
+- Weekday (Lever), Blueberry Labs (SmartRecruiters): couldn't confirm the board from an official site.

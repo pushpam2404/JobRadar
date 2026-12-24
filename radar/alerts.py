@@ -34,13 +34,20 @@ _YEARS_ASKED = re.compile(
 
 
 def matches(
-    filters: Filters, title: str, department: str | None, description: str | None
+    filters: Filters,
+    title: str,
+    department: str | None,
+    employment_type: str | None,
+    description: str | None,
 ) -> bool:
     words = _normalise(title)
-    if _has_any(_normalise(f"{title} {department or ''}"), filters.exclude):
+    words_with_team = _normalise(f"{title} {department or ''}")
+    if _has_any(words_with_team, filters.exclude):
         return False
-    if _has_any(words, filters.student) and _has_any(words, filters.fields):
-        return True
+    if _has_any(_normalise(f"{title} {employment_type or ''}"), filters.student):
+        return _has_any(words_with_team, filters.fields)
+    if filters.internships_only:
+        return False
     if _has_any(words, filters.senior) or not _has_any(words, filters.roles):
         return False
     return (years_asked(title, description) or 0) <= filters.max_years
@@ -60,7 +67,7 @@ def format_years(title: str, description: str | None) -> str:
 def should_alert(filters: Filters, job: Job) -> bool:
     if locate(job.location_raw, job.is_remote).india_status == "no":
         return False
-    return matches(filters, job.title, job.department, job.description_raw)
+    return matches(filters, job.title, job.department, job.employment_type, job.description_raw)
 
 
 def format_place(row: dict[str, Any]) -> str:

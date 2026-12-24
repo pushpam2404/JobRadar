@@ -125,7 +125,13 @@ def list_jobs(conn: Connection, city: str | None) -> None:
             continue
         if wanted and not wanted & set(row["cities"]):
             continue
-        if not matches(filters, row["title"], row["department"], row["description_raw"]):
+        if not matches(
+            filters,
+            row["title"],
+            row["department"],
+            row["employment_type"],
+            row["description_raw"],
+        ):
             continue
         shown += 1
         print(f"{row['company']}: {row['title']}\n  {format_place(row)}")
