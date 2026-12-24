@@ -13,7 +13,7 @@ class FetchError(Exception):
 
 
 class Http:
-    """Fetches JSON from one source, one request at a time, with spacing and retries."""
+    """Fetches from one source, one request at a time, with spacing and retries."""
 
     def __init__(self, min_interval: float) -> None:
         self._min_interval = min_interval
@@ -25,12 +25,15 @@ class Http:
         self._next_at = 0.0
 
     def get_json(self, url: str, **params: str | int) -> Any:
-        return self._request("GET", url, params=params or None)
+        return self._request("GET", url, params=params or None).json()
+
+    def get_text(self, url: str) -> str:
+        return self._request("GET", url).text
 
     def post_json(self, url: str, body: dict[str, Any]) -> Any:
-        return self._request("POST", url, json=body)
+        return self._request("POST", url, json=body).json()
 
-    def _request(self, method: str, url: str, **options: Any) -> Any:
+    def _request(self, method: str, url: str, **options: Any) -> httpx.Response:
         for attempt in range(ATTEMPTS):
             time.sleep(max(0, self._next_at - time.monotonic()))
             wait = 2**attempt + random.random()
@@ -41,7 +44,7 @@ class Http:
             else:
                 if response.status_code == 200:
                     self._next_at = time.monotonic() + self._min_interval
-                    return response.json()
+                    return response
                 problem = f"HTTP {response.status_code}"
                 if response.status_code != 429 and response.status_code < 500:
                     raise FetchError(f"{problem} from {url}")

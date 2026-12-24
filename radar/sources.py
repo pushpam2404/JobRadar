@@ -1,3 +1,4 @@
+import html
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -234,6 +235,61 @@ def _workday_page(http: Http, api: str, offset: int) -> dict[str, Any]:
     return http.post_json(f"{api}/jobs", body)
 
 
+def _internshala(http: Http, slug: str) -> list[Job]:
+    """The slug is a list of categories, as in computer-science,data-science.
+
+    Listings have no exact date, only "2 days ago", so posted_at stays empty.
+    """
+    site = "https://internshala.com"
+    board = f"{site}/internships/{slug}-internship/"
+    jobs: dict[str, Job] = {}
+    page, total = 0, None
+    while total is None or (cards and len(jobs) < total):
+        page += 1
+        text = http.get_text(f"{board}page-{page}/" if page > 1 else board)
+        if total is None:
+            total = int(_find(r"<h1[^>]*>\s*([\d,]+) ", text).replace(",", ""))
+        cards = re.split(r'id="individual_internship_(?=\d)', text)[1:]
+        for card in cards:
+            job = _internshala_job(site, card)
+            # Promoted listings show up again in their normal place.
+            jobs[job.external_id] = job
+    if len(jobs) != total:
+        raise FetchError(f"Got {len(jobs)} of {total} internships")
+    return list(jobs.values())
+
+
+def _internshala_job(site: str, card: str) -> Job:
+    title = _find(r'job-title-href"[^>]*>(.*?)</a>', card)
+    employer = _find(r'class="company-name">(.*?)</p>', card)
+    place = _find(r'row-1-item locations">(.*?)</div>', card)
+    stipend = _find(r"class='stipend'>(.*?)</span>", card)
+    duration = _find(r'ic-16-calendar"></i>(.*?)</span>', card)
+    skills = ", ".join(map(_strip_tags, re.findall(r"class='job_skill'>(.*?)</div>", card)))
+    return Job(
+        external_id=_find(r"^(\d+)", card),
+        title=f"{title} at {employer}",
+        url=site + _find(r"data-href='([^']+)'", card),
+        department="Computer Science",
+        employment_type="Internship",
+        description_raw=f"Stipend: {stipend}. Duration: {duration}. Skills: {skills}.",
+        location_raw=f"{place} (India)",
+        is_remote=says_remote(place),
+        posted_at=None,
+    )
+
+
+def _find(pattern: str, text: str) -> str:
+    match = re.search(pattern, text, re.DOTALL)
+    if not match:
+        raise FetchError(f"The page has changed: nothing matches {pattern}")
+    return _strip_tags(match[1])
+
+
+def _strip_tags(text: str) -> str:
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text)).split())
+
+
 def _with_country(place: str, country: str | None) -> str:
     return f"{place} ({country})" if country and country not in place else place
 
@@ -248,6 +304,8 @@ ADAPTERS: dict[str, Callable[[Http, str], list[Job]]] = {
     "ashby": _ashby,
     "keka": _keka,
     "smartrecruiters": _smartrecruiters,
+    "internshala": _internshala,
 }
-# Seconds between requests. Workday answers 429 when asked faster.
-REQUEST_INTERVALS = dict.fromkeys(ADAPTERS, 0.2) | {"workday": 2.0}
+# Seconds between requests. Workday answers 429 when asked faster, and Internshala's robots.txt
+# asks for 1.
+REQUEST_INTERVALS = dict.fromkeys(ADAPTERS, 0.2) | {"workday": 2.0, "internshala": 1.0}

@@ -109,3 +109,4 @@
 - {name: Zebra Technologies, source: workday, slug: zebra.wd501/Zebra_careers, region: global}  # zebra.com/us/en/about-zebra/careers.html
 - {name: Boeing Internships, source: workday, slug: boeing.wd1/INTERN, region: global}  # jobs.boeing.com/internships
 - {name: Rockwell Automation Early Careers, source: workday, slug: rockwellautomation.wd1/External-Rockwell-Automation-Early-Careers, region: global}  # rockwellautomation.com/en-us/careers
+- {name: Internshala, source: internshala, slug: 'computer-science,data-science,information-technology', region: indian}  # its robots.txt allows these pages

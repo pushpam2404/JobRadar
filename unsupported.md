@@ -37,3 +37,5 @@ A wrong or abandoned board looks the same as a company that isn't hiring, so the
 - Niveus Solutions: its careers page now redirects to NTT DATA.
 - CredHive, FinacPlus, Convin, CynLr (Keka and Ashby): boards with open internships on 24 Dec 2026, but no link to them on the official sites. Flentas is the same.
 - Weekday (Lever), Blueberry Labs (SmartRecruiters): couldn't confirm the board from an official site.
+- LinkedIn: its rules forbid bots, and it refused the first request on 24 Dec 2026.
+- Unstop: `robots.txt` allows its public feed, but the server refuses clients that identify themselves as crawlers.

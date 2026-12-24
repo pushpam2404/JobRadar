@@ -10,6 +10,7 @@ student:
   [intern, interns, internship, internships]
 
 fields:
+  - computer science
   - software
   - developer
   - development engineer
@@ -151,3 +152,10 @@ exclude:
   - accounting
   - accounts
   - marketing
+  - market research
+  - seo
+  - financial analyst
+  - video
+  - transcription
+  - warehouse
+  - teaching assistant

@@ -21,11 +21,12 @@ _BATCH = re.compile(
 )
 _AMOUNT = r"(?:₹|rs\.?|inr)\s*\d[\d,.]*\s*k?"
 _STIPEND = re.compile(
-    rf"\bstipend\b[^.\n₹]{{0,40}}?({_AMOUNT}(?:\s*(?:-|–|to)\s*(?:₹|rs\.?|inr)?\s*\d[\d,.]*\s*k?)?"
+    rf"\bstipend\b[^.\n₹]{{0,40}}?(unpaid|{_AMOUNT}(?:\s*(?:-|–|to)\s*(?:₹|rs\.?|inr)?\s*\d[\d,.]*\s*k?)?"
     rf"(?:\s*(?:/|per|a)\s*month)?)",
     re.IGNORECASE,
 )
 
+_DURATION = re.compile(r"\bduration:?\s*(\d+\s*(?:weeks?|months?))", re.IGNORECASE)
 _COUNT = r"(?<![\d.])(\d{1,2})(?:\.\d)?\s*(?:\+|plus)?\s*(?:(?:-|–|—|to)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?)\b"
 _YEARS_ASKED = re.compile(
     rf"\b(?:experience|exp)\b[^.]{{0,40}}?{_COUNT}|{_COUNT}[^.]{{0,60}}?\b(?:experience|exp)\b",
@@ -126,6 +127,8 @@ def _describe(row: dict[str, Any]) -> str:
     ]
     if stipend := _STIPEND.search(text):
         lines.append(f"Stipend: {stipend[1].strip()}")
+    if duration := _DURATION.search(text):
+        lines.append(f"Duration: {duration[1]}")
     if batch := _BATCH.search(text):
         lines.append(f"Batch: {batch[1] or batch[2]}")
     if row["closed_at"]:
